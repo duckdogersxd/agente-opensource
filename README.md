@@ -139,5 +139,5 @@ Conventional Commits e atualização do [CHANGELOG.md](CHANGELOG.md).
 
 [MIT](LICENSE). Inclui skills do [mattpocock/skills](https://github.com/mattpocock/skills) (MIT) e
 regras adaptadas do [Ponytail](https://github.com/DietrichGebert/ponytail) (MIT); veja
-[docs/skills-origem.md](docs/skills-origem.md). O servidor do Kaggle segue os
+[docs/skills-origem.md](docs/skills-origem.md) (inclui as licenças e as ideias aproveitadas de outros projetos). O servidor do Kaggle segue os
 [termos do Kaggle](https://www.kaggle.com/terms): uso pessoal e não comercial.
