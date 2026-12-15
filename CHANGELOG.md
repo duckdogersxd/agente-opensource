@@ -6,6 +6,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Segurança
+
+- Branch `main` protegida: só por pull request, com a CI passando, conversas resolvidas e sem
+  force-push nem exclusão. Fluxo de fork e PR documentado no `CONTRIBUTING.md`.
+
 ### Alterado
 
 - Execução e Advisor agora usam o DeepSeek V4.1 Flash gratuito do OpenCode Zen quando há
