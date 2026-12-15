@@ -44,23 +44,29 @@ if [ -n "${KAGGLE_LLM_BASE_URL:-}" ] && curl -fsS --max-time 8 "${KAGGLE_LLM_BAS
 fi
 KAGGLE_MODEL="kaggle/${KAGGLE_LLM_MODEL:-qwen3.6-35b-a3b}"
 
-# Modelos por provedor, medidos em bench/resultados/. O Groq gratuito (8 mil tokens/min) não
-# comporta um passo do agente (~7 mil tokens), por isso fica por último e serve para títulos.
+# Modelos por provedor (bench/resultados/ e benchmarks públicos; veja docs/modelos.md).
+# 1º OpenCode Zen: DeepSeek V4.1 Flash (Intelligence Index 41, pesos abertos, ~240 tok/s), que só
+#    funciona dentro do OpenCode. 2º NVIDIA. O Groq gratuito (8 mil tokens/min) não comporta um passo
+#    do agente (~7 mil tokens), por isso fica por último e serve para títulos.
 pick() { # var_da_chave execução advisor rápido títulos
   if [ -z "${EXEC:-}" ] && [ -n "${!1:-}" ]; then EXEC="$2"; ADVISOR="$3"; FAST="$4"; SMALL="$5"; fi
 }
+pick OPENCODE_API_KEY   "opencode/deepseek-v4.1-flash-free" "opencode/deepseek-v4.1-flash-free" \
+                        "opencode/nemotron-3.5-lightning-free" "opencode/nemotron-3.5-lightning-free"
 pick NVIDIA_API_KEY     "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" "nvidia/stepfun-ai/step-5-preview" \
                         "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
 pick OPENROUTER_API_KEY "openrouter/nvidia/nemotron-3.5-super-vl:free" "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" \
                         "openrouter/nvidia/nemotron-3.5-lightning:free" "openrouter/nvidia/nemotron-3.5-lightning:free"
-pick OPENCODE_API_KEY   "opencode/deepseek-v4.1-flash-free" "opencode/deepseek-v4.1-flash-free" \
-                        "opencode/nemotron-3.5-lightning-free" "opencode/nemotron-3.5-lightning-free"
 pick CEREBRAS_API_KEY   "cerebras/qwen-3.8-27b" "cerebras/gpt-oss-120b" "cerebras/qwen-3.8-27b" "cerebras/gpt-oss-120b"
 pick GEMINI_API_KEY     "google/gemma-4-31b-it" "google/gemma-4-31b-it" "google/gemma-4-31b-it" "google/gemma-4-31b-it"
 pick ZHIPU_API_KEY      "zai/glm-4.7-flash" "zai/glm-4.7-flash" "zai/glm-4.7-flash" "zai/glm-4.7-flash"
 pick GROQ_API_KEY       "groq/qwen/qwen3.8-27b" "groq/openai/gpt-oss-120b" "groq/openai/gpt-oss-20b" "groq/openai/gpt-oss-20b"
 if [ -z "${EXEC:-}" ] && [ "$KAGGLE_OK" = 1 ]; then
   EXEC="$KAGGLE_MODEL"; ADVISOR="$KAGGLE_MODEL"; FAST="$KAGGLE_MODEL"; SMALL="$KAGGLE_MODEL"
+fi
+# Com Zen + NVIDIA, as tarefas simples vão para a NVIDIA e poupam o limite de uso do Zen.
+if [ "${EXEC:-}" = "opencode/deepseek-v4.1-flash-free" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
+  FAST="nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"; SMALL="$FAST"
 fi
 # Títulos: o Groq gpt-oss-20b (~600 tok/s) é ideal para prompts pequenos, se houver chave.
 if [ -n "${GROQ_API_KEY:-}" ]; then SMALL="groq/openai/gpt-oss-20b"; fi

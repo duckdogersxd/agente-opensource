@@ -18,16 +18,38 @@ Um agente faz **uma requisição por passo** (ler arquivo, rodar comando…). Po
 
 ## Modelos por camada de tarefa
 
-O `iniciar.sh` escolhe um modelo para cada nível, a partir do benchmark (`bench/resultados/`) e de benchmarks públicos. Com chave da NVIDIA:
+O `iniciar.sh` escolhe um modelo para cada camada pela primeira chave preenchida, nesta ordem:
+OpenCode Zen, NVIDIA, OpenRouter, Cerebras, Google, Z.AI e Groq.
 
-| Nível | Modelo | Usado por | Por quê |
+| Camada | Com chave do Zen | Só com chave da NVIDIA | Usada por |
 |---|---|---|---|
-| Execução | `nemotron-3.5-super-vl-120b-a12b` | `build`, `testador` | 10/11 no benchmark, ~76–130 tok/s; Terminal-Bench 2.1 de 62,7% (relatório da NVIDIA) |
-| Advisor | `step-5-preview` | `plan`, `revisor`, `raciocinio`, `/pensar` | único com 11/11, inclusive a armadilha de saída exata; lento (~20 tok/s). A Artificial Analysis o lista com pesos fechados |
-| Rápido | `nemotron-3.5-lightning-30b-a3b` | subagente `rapido` | 8/11, bom para tarefas simples e já decididas |
-| Buscas | Kaggle `qwen3.6-35b-a3b` (se no ar) ou o rápido | `explore` | privado, 62 tok/s, não gasta cota de API |
-| Títulos | Groq `gpt-oss-20b` (se houver chave) | `title` | ~600 tok/s em prompts pequenos |
+| Advisor | `opencode/deepseek-v4.1-flash-free` | `nvidia/stepfun-ai/step-5-preview` | `plan`, `revisor`, `raciocinio`, `/pensar` |
+| Execução | `opencode/deepseek-v4.1-flash-free` | `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` | `build`, `testador` |
+| Rápido | NVIDIA `nemotron-3.5-lightning-30b-a3b` (ou o do Zen) | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` | `rapido` |
+| Auxiliar | Kaggle (se no ar) ou o rápido | idem | `explore` |
+| Títulos | Groq `gpt-oss-20b` (se houver chave) | idem | títulos de sessão |
 
-O agente principal delega sozinho ao `raciocinio` os problemas difíceis (testado: errou a armadilha sozinho e acertou delegando). Para usar só modelos de pesos abertos no nível forte, defina `OPENCODE_STRONG_MODEL=nvidia/nvidia/nemotron-3-ultra-550b-a55b` em `~/.config/agente-chaves/.env`. Para repetir o benchmark: `python3 bench/benchmark_modelos.py` (opções `--nivel` e `--modelos`).
+### Por que o DeepSeek V4.1 Flash (Zen)
 
-Problemas comuns com cada provedor: [provedores.md](provedores.md).
+| Modelo | Intelligence Index (AA) | Terminal-Bench 4.1 | Velocidade | Pesos abertos |
+|---|---|---|---|---|
+| Kimi K3.1 Pro (NVIDIA) | 47 | 68,2% | 31 tok/s, ~3 min até o 1º token | sim |
+| **DeepSeek V4.1 Flash (Zen)** | **41** | **53,0%** | **242 tok/s** | **sim (MIT)** |
+| Step-5 (NVIDIA) | 40 | 44,4% | 128 tok/s | não |
+| GLM-5.3 Flash (NVIDIA) | 28 | 32,8% | 61 tok/s | sim |
+| Nemotron 3.5 Super-VL (NVIDIA) | 14 | 0,0% | 346 tok/s | sim |
+
+Fonte: Artificial Analysis, 15/12/2026. Nos nossos testes pelo OpenCode, o DeepSeek V4.1 Flash acertou
+a armadilha de saída exata e a lógica de dois atributos (o Super-VL errou a primeira) e respondeu
+uma tarefa real com ferramentas em 20 s, com 65% de cache.
+
+**Limites do nosso benchmark:** ele mede perguntas curtas com resposta verificável. O Super-VL fez
+10/11 nele, mas 0% no Terminal-Bench 4.1 (tarefas longas de agente). Cruze sempre com benchmarks
+públicos de agente.
+
+**Ressalvas do Zen:** os modelos gratuitos mudam com frequência, só funcionam dentro do OpenCode
+(chamada direta à API devolve `429 FreeUsageLimitError`), o limite de uso dentro do OpenCode não é
+publicado e os prompts podem ser registrados.
+
+Para um Advisor mais forte e bem mais lento: `OPENCODE_STRONG_MODEL=nvidia/moonshotai/kimi-k3.1-pro`.
+Para repetir o benchmark: `python3 bench/benchmark_modelos.py` (opções `--nivel`, `--modelos`, `--camada`).

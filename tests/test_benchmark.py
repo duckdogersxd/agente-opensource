@@ -49,3 +49,9 @@ def test_codigo_executado_so_depois_da_checagem():
     assert b.t_codigo(texto(bom))
     perigoso = bom.replace("import re, unicodedata", "import os, re, unicodedata")
     assert not b.t_codigo(texto(perigoso))
+
+
+def test_ids_de_api_nao_repetem_o_provedor():
+    """O id enviado à API não leva o prefixo do provedor (esse só existe no id do OpenCode)."""
+    for prov, api_id, oc_id, _ in b.MODELOS:
+        assert oc_id == f"{prov}/{api_id}", (prov, api_id, oc_id)

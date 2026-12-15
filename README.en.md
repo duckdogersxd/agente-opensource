@@ -42,18 +42,18 @@ cp .env.example ~/.config/agente-chaves/.env     # fill in at least one key (e.g
 
 Optional Kaggle server: `python3 kaggle_llm.py up` (see [docs/kaggle.md](docs/kaggle.md)).
 
-## Model layers (with an NVIDIA key)
+## Model layers (with OpenCode Zen and NVIDIA keys)
 
 | Layer | Model | Used by | Benchmark (simple / complex / hard) |
 |---|---|---|---|
-| Advisor | `step-5-preview` | `plan`, `revisor`, `raciocinio`, `/pensar` | 3/3 · 4/4 · 4/4 |
-| Execution | `nemotron-3.5-super-vl-120b-a12b` | `build`, `testador` | 3/3 · 4/4 · 3/4 |
-| Fast | `nemotron-3.5-lightning-30b-a3b` | `rapido` | 3/3 · 3/4 · 2/4 |
+| Advisor | Zen `deepseek-v4.1-flash-free` | `plan`, `revisor`, `raciocinio`, `/pensar` | Intelligence Index 41 (public) |
+| Execution | Zen `deepseek-v4.1-flash-free` | `build`, `testador` | Intelligence Index 41 (public) |
+| Fast | NVIDIA `nemotron-3.5-lightning-30b-a3b` | `rapido` | 3/3 · 3/4 · 2/4 |
 | Auxiliary | Kaggle `qwen3.6-35b-a3b` or the fast model | `explore` | 3/3 · 3/4 · 2/4 |
 | Titles | Groq `gpt-oss-20b` | session titles | — |
 
-To keep the Advisor open-weight only, set
-`OPENCODE_STRONG_MODEL=nvidia/nvidia/nemotron-3-ultra-550b-a55b` in `~/.config/agente-chaves/.env`.
+Without a Zen key, NVIDIA takes over (Super-VL for execution, Step-5 as advisor). Zen free models
+change often and only work inside OpenCode.
 
 ## Security
 

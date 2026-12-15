@@ -82,18 +82,19 @@ python3 kaggle_llm.py up        # sobe o servidor (até 4 h, limitado à cota; d
 python3 kaggle_llm.py status    # estado e saúde da URL
 ```
 
-## Camadas de modelo (com chave NVIDIA)
+## Camadas de modelo (com chaves do OpenCode Zen e da NVIDIA)
 
-| Camada | Modelo | Usada por | Benchmark (simples / complexo / difícil) |
+| Camada | Modelo | Usada por | Por quê |
 |---|---|---|---|
-| Advisor | `step-5-preview` | `plan`, `revisor`, `raciocinio`, `/pensar` | 3/3 · 4/4 · 4/4 |
-| Execução | `nemotron-3.5-super-vl-120b-a12b` | `build`, `testador` | 3/3 · 4/4 · 3/4 |
-| Rápido | `nemotron-3.5-lightning-30b-a3b` | `rapido` | 3/3 · 3/4 · 2/4 |
-| Auxiliar | Kaggle `qwen3.6-35b-a3b` ou o rápido | `explore` | 3/3 · 3/4 · 2/4 |
-| Títulos | Groq `gpt-oss-20b` | títulos de sessão | — |
+| Advisor | Zen `deepseek-v4.1-flash-free` | `plan`, `revisor`, `raciocinio`, `/pensar` | Intelligence Index 41, Terminal-Bench 4.1 53%, ~240 tok/s, pesos abertos (MIT); acertou as armadilhas do nosso benchmark |
+| Execução | Zen `deepseek-v4.1-flash-free` | `build`, `testador` | idem; 65% de reaproveitamento de cache num trabalho real |
+| Rápido | NVIDIA `nemotron-3.5-lightning-30b-a3b` | `rapido` | 3/3 · 3/4 · 2/4 no benchmark; poupa o limite do Zen |
+| Auxiliar | Kaggle `qwen3.6-35b-a3b` ou o rápido | `explore` | privado, não gasta cota de API |
+| Títulos | Groq `gpt-oss-20b` | títulos de sessão | ~600 tok/s em prompts pequenos |
 
-Para usar só modelos de pesos abertos no Advisor:
-`OPENCODE_STRONG_MODEL=nvidia/nvidia/nemotron-3-ultra-550b-a55b` em `~/.config/agente-chaves/.env`.
+Sem chave do Zen, a NVIDIA assume: Super-VL na Execução e Step-5 no Advisor. Os modelos gratuitos do Zen
+mudam com frequência e só funcionam dentro do OpenCode. Para um Advisor mais forte e bem mais lento,
+use `OPENCODE_STRONG_MODEL=nvidia/moonshotai/kimi-k3.1-pro` em `~/.config/agente-chaves/.env`.
 Detalhes e resultados completos: [docs/modelos.md](docs/modelos.md) e [`bench/resultados/`](bench/resultados/).
 
 ## Estrutura
@@ -106,7 +107,8 @@ kaggle_llm.py            CLI local do servidor no Kaggle
 kaggle/servidor_llm.py   script que roda no Kaggle (llama.cpp + túnel)
 bench/                   benchmark dos modelos e medição de contexto
 scripts/                 verificação de chaves e teste dos provedores
-.opencode/               comandos, skills e o plugin experimental memoria (desligado)
+.opencode/               comandos e skills do agente
+experimental/memoria/    plugin de memória (não funcional; precisa ser reescrito)
 docs/                    modelos, Kaggle, segurança, provedores, origem das skills
 tests/                   testes (pytest), sem rede e sem chaves
 ```
@@ -126,7 +128,7 @@ vulnerabilidade: [SECURITY.md](SECURITY.md).
 - A URL do túnel muda a cada `up` (o `.env.kaggle` é atualizado sozinho; reabra o `./iniciar.sh`).
 - T4 não tem bf16, e um prompt longo (30 mil tokens ou mais) leva dezenas de segundos até o primeiro token.
 - O OpenCode 2 não roda servidores de linguagem (LSP).
-- O plugin `memoria` é experimental e não está ligado ([README do plugin](.opencode/plugins/memoria/README.md)).
+- O plugin `memoria` não funciona no OpenCode 2 (interface errada) e fica fora da pasta carregada ([README do plugin](experimental/memoria/README.md)).
 
 ## Contribuindo
 

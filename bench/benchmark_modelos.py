@@ -49,34 +49,38 @@ PROVEDORES = {
     "kaggle": (None, "KAGGLE_LLM_API_KEY"),  # URL vem do .env.kaggle
 }
 
-# provedor, modelo (como a API espera), id no OpenCode, categoria (advisor/execucao)
+# provedor, modelo (exatamente como a API do provedor espera, SEM o prefixo do provedor),
+# id no OpenCode (com o prefixo), categoria (advisor/execucao)
 # advisor = raciocínio difícil (plan, revisor, código complexo)
 # execucao = tarefas simples/rápidas (leitura, busca, comandos, testes)
 MODELOS = [
     # Advisor — raciocínio forte
+    ("nvidia", "stepfun-ai/step-5-preview", "nvidia/stepfun-ai/step-5-preview", "advisor"),
     ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b", "nvidia/nvidia/nemotron-3-ultra-550b-a55b", "advisor"),
-    ("nvidia", "nvidia/stepfun-ai/step-5-preview", "nvidia/stepfun-ai/step-5-preview", "advisor"),
-    ("groq", "groq/qwen/qwen3-32b", "groq/qwen/qwen3-32b", "advisor"),
-    ("groq", "groq/openai/gpt-oss-120b", "groq/openai/gpt-oss-120b", "advisor"),
-    ("cerebras", "cerebras/qwen-3-235b", "cerebras/qwen-3-235b", "advisor"),
-    ("cerebras", "cerebras/qwen-3.8-27b", "cerebras/qwen-3.8-27b", "advisor"),
+    ("nvidia", "moonshotai/kimi-k3.1-pro", "nvidia/moonshotai/kimi-k3.1-pro", "advisor"),
+    ("nvidia", "z-ai/glm-5.3-flash", "nvidia/z-ai/glm-5.3-flash", "advisor"),
+    ("nvidia", "thinkingmachines/inkling-2-small", "nvidia/thinkingmachines/inkling-2-small", "advisor"),
+    ("nvidia", "minimaxai/minimax-m3.1-flash", "nvidia/minimaxai/minimax-m3.1-flash", "advisor"),
+    ("cerebras", "inkling-2-small", "cerebras/inkling-2-small", "advisor"),
+    ("cerebras", "gpt-oss-120b", "cerebras/gpt-oss-120b", "advisor"),
+    ("groq", "openai/gpt-oss-120b", "groq/openai/gpt-oss-120b", "advisor"),
+    ("openrouter", "z-ai/glm-5.3:free", "openrouter/z-ai/glm-5.3:free", "advisor"),
     (
         "openrouter",
-        "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+        "nvidia/nemotron-3-ultra-550b-a55b:free",
         "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
         "advisor",
     ),
-    ("google", "google/gemma-4-31b-it", "google/gemma-4-31b-it", "advisor"),
-    ("kaggle", "qwen3.6-35b-a3b", "kaggle/qwen3.6-35b-a3b", "advisor"),
     # Execução — rápido e barato
     ("nvidia", "nvidia/nemotron-3.5-super-vl-120b-a12b", "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b", "execucao"),
     ("nvidia", "nvidia/nemotron-3.5-lightning-30b-a3b", "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b", "execucao"),
-    ("groq", "groq/openai/gpt-oss-20b", "groq/openai/gpt-oss-20b", "execucao"),
-    ("groq", "groq/qwen/qwen3.8-27b", "groq/qwen/qwen3.8-27b", "execucao"),
-    ("cerebras", "cerebras/llama-3.3-70b", "cerebras/llama-3.3-70b", "execucao"),
-    ("google", "google/gemma-4-26b-a4b-it", "google/gemma-4-26b-a4b-it", "execucao"),
-    ("openrouter", "openrouter/z-ai/glm-5.3:free", "openrouter/z-ai/glm-5.3:free", "execucao"),
-    ("kaggle", "qwen3.8-27b", "kaggle/qwen3.8-27b", "execucao"),
+    ("nvidia", "qwen/qwen4-35b-a3b", "nvidia/qwen/qwen4-35b-a3b", "execucao"),
+    ("cerebras", "qwen-3.8-27b", "cerebras/qwen-3.8-27b", "execucao"),
+    ("groq", "openai/gpt-oss-20b", "groq/openai/gpt-oss-20b", "execucao"),
+    ("groq", "qwen/qwen3.8-27b", "groq/qwen/qwen3.8-27b", "execucao"),
+    ("google", "gemma-4-31b-it", "google/gemma-4-31b-it", "execucao"),
+    ("google", "gemma-4-26b-a4b-it", "google/gemma-4-26b-a4b-it", "execucao"),
+    ("kaggle", "qwen3.6-35b-a3b", "kaggle/qwen3.6-35b-a3b", "execucao"),
 ]
 
 FERRAMENTAS = [

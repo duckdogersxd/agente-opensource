@@ -43,6 +43,19 @@ def test_nvidia_define_as_camadas(tmp_path):
     assert c["Auxiliar"] == c["Rápido"]  # Kaggle fora do ar
 
 
+def test_zen_vira_execucao_e_advisor(tmp_path):
+    _, c = rodar(tmp_path, {"OPENCODE_API_KEY": "teste"})
+    assert c["Execução"] == c["Advisor"] == "opencode/deepseek-v4.1-flash-free"
+    assert c["Rápido"] == "opencode/nemotron-3.5-lightning-free"
+
+
+def test_zen_com_nvidia_poupa_o_zen_nas_tarefas_simples(tmp_path):
+    _, c = rodar(tmp_path, {"OPENCODE_API_KEY": "teste", "NVIDIA_API_KEY": "teste", "GROQ_API_KEY": "teste"})
+    assert c["Execução"] == c["Advisor"] == "opencode/deepseek-v4.1-flash-free"
+    assert c["Rápido"] == c["Auxiliar"] == "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+    assert c["Títulos"] == "groq/openai/gpt-oss-20b"
+
+
 def test_groq_fica_so_com_os_titulos_quando_ha_outra_chave(tmp_path):
     _, c = rodar(tmp_path, {"NVIDIA_API_KEY": "teste", "GROQ_API_KEY": "teste"})
     assert c["Execução"].startswith("nvidia/")
