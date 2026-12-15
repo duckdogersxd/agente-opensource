@@ -1,0 +1,25 @@
+VENV ?= .venv
+PY := $(VENV)/bin/python
+
+.PHONY: help venv lint format test check
+
+help: ## Mostra os comandos
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
+
+venv: ## Cria o ambiente de desenvolvimento
+	python3 -m venv $(VENV)
+	$(PY) -m pip install -q pytest ruff pre-commit shellcheck-py
+
+lint: ## Lint de Python e shell
+	$(VENV)/bin/ruff check .
+	$(VENV)/bin/ruff format --check .
+	$(VENV)/bin/shellcheck iniciar.sh scripts/*.sh
+
+format: ## Formata o código Python
+	$(VENV)/bin/ruff format .
+	$(VENV)/bin/ruff check --fix .
+
+test: ## Roda os testes
+	$(PY) -m pytest -q
+
+check: lint test ## Lint + testes (o mesmo que a CI)

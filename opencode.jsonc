@@ -1,0 +1,151 @@
+{
+  // Formato nativo do OpenCode 2 (@opencode/cli).
+  "$schema": "https://opencode.ai/config.json",
+
+  // Modelo de execução: escolhido pelo ./iniciar.sh conforme as chaves configuradas.
+  // Para fixar um, defina OPENCODE_MODEL em ~/.config/agente-chaves/.env.
+  "model": "{env:OPENCODE_MODEL}",
+
+  "providers": {
+    // Servidor próprio no Kaggle (2x T4), aberto pelo `python3 kaggle_llm.py up`.
+    // URL e chave mudam a cada deploy e ficam em .env.kaggle.
+    // Só coloque aqui os modelos que você já deployou (cada `up` sobe um por vez).
+    "kaggle": {
+      "name": "Kaggle (servidor próprio)",
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "settings": {
+        "baseURL": "{env:KAGGLE_LLM_BASE_URL}",
+        "apiKey": "{env:KAGGLE_LLM_API_KEY}",
+        // prompts longos demoram para o primeiro token em T4
+        "headerTimeout": 600000
+      },
+      "models": {
+        "qwen3.6-35b-a3b": {
+          "name": "Qwen3.6 35B-A3B (Kaggle)",
+          "capabilities": { "tools": true, "temperature": true },
+          "limit": { "context": 65536, "output": 8192 }
+        },
+        "qwen3.8-27b": {
+          "name": "Qwen3.8 27B (Kaggle)",
+          "capabilities": { "tools": true, "temperature": true },
+          "limit": { "context": 49152, "output": 8192 }
+        },
+        "deepseek-r1-distill-qwen-7b": {
+          "name": "DeepSeek-R1-Distill-Qwen-7B (Kaggle)",
+          "capabilities": { "tools": true, "temperature": true },
+          "limit": { "context": 65536, "output": 8192 }
+        },
+        "deepseek-r1-distill-qwen-14b": {
+          "name": "DeepSeek-R1-Distill-Qwen-14B (Kaggle)",
+          "capabilities": { "tools": true, "temperature": true },
+          "limit": { "context": 65536, "output": 8192 }
+        }
+      }
+    }
+    // Os provedores com chave gratuita (nvidia, groq, openrouter, opencode, cerebras, google,
+    // zai) já estão no catálogo do OpenCode: basta a chave em ~/.config/agente-chaves/.env.
+  },
+
+  // Resume a conversa com folga, antes de estourar o contexto (importante no Kaggle, 64k).
+  "compaction": {
+    "auto": true,
+    "buffer": "25%",
+    "keep": { "tokens": 8000 }
+  },
+
+  // Níveis de modelo (definidos pelo ./iniciar.sh; veja bench/resultados/):
+  //   OPENCODE_STRONG_MODEL  raciocínio difícil: plan, revisor, raciocinio, /pensar  (camada ADVISOR)
+  //   OPENCODE_MODEL         execução: build, testador                               (camada EXEC)
+  //   OPENCODE_FAST_MODEL    tarefas simples: rapido                                  (camada EXEC)
+  //   OPENCODE_AUX_MODEL     buscas: explore (Kaggle quando no ar)                   (camada AUX)
+  //   OPENCODE_SMALL_MODEL   títulos de sessão                                        (camada SMALL)
+  "agents": {
+    "title": { "model": "{env:OPENCODE_SMALL_MODEL}" },
+    "explore": { "model": "{env:OPENCODE_AUX_MODEL}" },
+    // Planejar exige raciocínio: modelo forte. Pode gravar planos em .opencode/plans/.
+    "plan": {
+      "model": "{env:OPENCODE_STRONG_MODEL}",
+      "permissions": [
+        { "action": "edit", "resource": ".opencode/plans/*", "effect": "allow" }
+      ]
+    },
+    "raciocinio": {
+      "mode": "subagent",
+      "description": "Modelo mais forte e mais lento. Use para problemas que exigem raciocínio cuidadoso: algoritmos, lógica com várias condições, bugs sutis, concorrência, segurança, decisões de arquitetura. Passe o contexto necessário (trechos de código, erro, objetivo); ele devolve a análise e a recomendação, sem editar arquivos.",
+      "model": "{env:OPENCODE_STRONG_MODEL}",
+      "system": "Você é um engenheiro sênior chamado para problemas difíceis. Raciocine passo a passo, verifique cada hipótese contra o código e os dados fornecidos, considere casos de borda e diga claramente o nível de confiança. Termine com a recomendação concreta. Não edite arquivos.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "rapido": {
+      "mode": "subagent",
+      "description": "Modelo rápido e barato. Use para tarefas simples e bem especificadas: renomear, ajustar formatação, aplicar uma mudança já decidida em vários arquivos, resumir um arquivo, gerar boilerplate pedido explicitamente.",
+      "model": "{env:OPENCODE_FAST_MODEL}",
+      "system": "Execute exatamente a tarefa pedida, sem ampliar o escopo. Se a tarefa exigir decisões que não foram especificadas, pare e devolva as dúvidas em vez de decidir."
+    },
+    "revisor": {
+      "mode": "subagent",
+      "description": "Revisa as mudanças atuais do código procurando bugs, casos de borda e falhas de segurança. Não edita arquivos.",
+      "model": "{env:OPENCODE_STRONG_MODEL}",
+      "system": "Você é um revisor de código criterioso. Leia o diff atual (git diff) e os arquivos afetados. Liste apenas problemas reais, do mais grave ao menos grave, com arquivo:linha, o cenário que quebra e a correção sugerida. Não edite arquivos.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" }
+      ]
+    },
+    "testador": {
+      "mode": "subagent",
+      "description": "Escreve e roda testes para o código indicado e informa o resultado.",
+      "model": "{env:OPENCODE_MODEL}",
+      "system": "Você escreve testes automatizados pequenos e objetivos para o código indicado, roda-os e relata o que passou e o que falhou, com a saída relevante. Não use chaves reais nem arquivos .env."
+    }
+  },
+
+  // /pensar <tarefa>: roda a tarefa no modelo forte. Fica aqui (e não em .opencode/commands/)
+  // porque {env:...} só é substituído nos arquivos de configuração JSON.
+  "commands": {
+    "pensar": {
+      "description": "Resolve uma tarefa difícil com o modelo mais forte (mais lento)",
+      "model": "{env:OPENCODE_STRONG_MODEL}",
+      "template": "Esta tarefa exige raciocínio cuidadoso: $ARGUMENTS\n\n1. Leia o código envolvido antes de propor qualquer coisa.\n2. Liste as hipóteses ou abordagens possíveis, com prós e contras, e escolha uma justificando.\n3. Verifique a escolha contra os casos de borda e contra o código real.\n4. Se a tarefa pedir mudanças, siga o fluxo do AGENTS.md (plano antes de editar quando for maior que um passo pequeno) e rode os comandos de verificação."
+    }
+  },
+
+  // Regras em ordem: a última que combinar vale.
+  "permissions": [
+    // Fora do projeto: perguntar (o padrão do OpenCode 2 é permitir).
+    { "action": "external_directory", "resource": "*", "effect": "ask" },
+
+    // Segredos: ficam em ~/.config/agente-chaves (fora do projeto). Nunca ler, editar ou buscar.
+    { "action": "external_directory", "resource": "~/.config/agente-chaves/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/agente-chaves/*", "effect": "deny" },
+    { "action": "edit", "resource": "~/.config/agente-chaves/*", "effect": "deny" },
+    { "action": "shell", "resource": "*agente-chaves*", "effect": "deny" },
+    { "action": "read", "resource": "*.env", "effect": "deny" },
+    { "action": "read", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "*.env.example", "effect": "allow" },
+    { "action": "edit", "resource": "*.env", "effect": "deny" },
+    { "action": "edit", "resource": "*.env.*", "effect": "deny" },
+    { "action": "read", "resource": "~/.ssh/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.aws/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.kaggle/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.config/opencode/*", "effect": "deny" },
+    { "action": "read", "resource": "~/.local/share/opencode/*", "effect": "deny" },
+    // O mesmo pelo terminal (cat, grep, source...). Regras de shell não são uma barreira
+    // completa (sh -c, caminhos absolutos...): use o agente em projetos de confiança.
+    { "action": "shell", "resource": "*.env*", "effect": "deny" },
+    { "action": "shell", "resource": "*.kaggle/*", "effect": "deny" },
+    { "action": "shell", "resource": "*.ssh/*", "effect": "deny" },
+
+    // Comandos que publicam, apagam ou mudam o sistema: perguntar.
+    { "action": "shell", "resource": "git push*", "effect": "ask" },
+    { "action": "shell", "resource": "rm -rf*", "effect": "ask" },
+    { "action": "shell", "resource": "sudo *", "effect": "ask" },
+    { "action": "shell", "resource": "npm install -g*", "effect": "ask" },
+    { "action": "shell", "resource": "pip install*", "effect": "ask" },
+    { "action": "shell", "resource": "curl *|*sh*", "effect": "deny" },
+    { "action": "shell", "resource": "wget *|*sh*", "effect": "deny" },
+    { "action": "shell", "resource": "env", "effect": "ask" },
+    { "action": "shell", "resource": "printenv*", "effect": "ask" }
+  ]
+}

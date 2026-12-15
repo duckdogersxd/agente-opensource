@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# Abre o OpenCode com as chaves de ~/.config/agente-chaves/ e o servidor do Kaggle, se estiver no ar.
+#
+# Escolhe um modelo por camada de tarefa (veja bench/resultados/ e o README):
+#   ADVISOR  – raciocínio difícil: plan, revisor, raciocinio, /pensar  -> OPENCODE_STRONG_MODEL
+#   EXECUÇÃO – trabalho normal: build, testador                        -> OPENCODE_MODEL
+#   RÁPIDO   – tarefas simples e já decididas: rapido                  -> OPENCODE_FAST_MODEL
+#   AUXILIAR – buscas: explore (Kaggle quando no ar)                   -> OPENCODE_AUX_MODEL
+#   TÍTULOS  – títulos de sessão                                       -> OPENCODE_SMALL_MODEL
+#
+# A primeira chave preenchida (na ordem da lista abaixo) define as camadas. Não há troca
+# automática de provedor durante a sessão: se um provedor falhar, use /models no OpenCode.
+# Para fixar um modelo, defina a variável da camada em ~/.config/agente-chaves/.env
+# (OPENCODE_ADVISOR_MODEL e OPENCODE_EXEC_MODEL também são aceitos como sinônimos).
+#
+# Uso: ./iniciar.sh [pasta-do-projeto] | ./iniciar.sh run "<mensagem>"
+#      AGENTE_SO_MOSTRAR=1 ./iniciar.sh   # só mostra a escolha dos modelos e sai
+set -euo pipefail
+cd "$(dirname "$0")"
+
+# Segredos ficam fora do projeto, onde as ferramentas do agente (grep, read) não alcançam.
+CHAVES_DIR="${AGENTE_CHAVES_DIR:-$HOME/.config/agente-chaves}"
+mkdir -p "$CHAVES_DIR" && chmod 700 "$CHAVES_DIR"
+for f in .env .env.kaggle; do   # migra arquivos antigos da pasta do projeto
+  if [ -f "$f" ] && { [ ! -f "$CHAVES_DIR/$f" ] || [ "$f" -nt "$CHAVES_DIR/$f" ]; }; then
+    mv "$f" "$CHAVES_DIR/$f"; chmod 600 "$CHAVES_DIR/$f"
+  fi
+done
+set -a
+# shellcheck disable=SC1091
+[ -f "$CHAVES_DIR/.env" ] && . "$CHAVES_DIR/.env"
+# shellcheck disable=SC1091
+[ -f "$CHAVES_DIR/.env.kaggle" ] && . "$CHAVES_DIR/.env.kaggle"
+set +a
+
+# Sinônimos das variáveis de camada.
+OPENCODE_STRONG_MODEL="${OPENCODE_STRONG_MODEL:-${OPENCODE_ADVISOR_MODEL:-}}"
+OPENCODE_MODEL="${OPENCODE_MODEL:-${OPENCODE_EXEC_MODEL:-}}"
+
+# Kaggle no ar? (o /health do llama-server não exige chave)
+KAGGLE_OK=0
+if [ -n "${KAGGLE_LLM_BASE_URL:-}" ] && curl -fsS --max-time 8 "${KAGGLE_LLM_BASE_URL%/v1}/health" >/dev/null 2>&1; then
+  KAGGLE_OK=1
+fi
+KAGGLE_MODEL="kaggle/${KAGGLE_LLM_MODEL:-qwen3.6-35b-a3b}"
+
+# Modelos por provedor, medidos em bench/resultados/. O Groq gratuito (8 mil tokens/min) não
+# comporta um passo do agente (~7 mil tokens), por isso fica por último e serve para títulos.
+pick() { # var_da_chave execução advisor rápido títulos
+  if [ -z "${EXEC:-}" ] && [ -n "${!1:-}" ]; then EXEC="$2"; ADVISOR="$3"; FAST="$4"; SMALL="$5"; fi
+}
+pick NVIDIA_API_KEY     "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" "nvidia/stepfun-ai/step-5-preview" \
+                        "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+pick OPENROUTER_API_KEY "openrouter/nvidia/nemotron-3.5-super-vl:free" "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" \
+                        "openrouter/nvidia/nemotron-3.5-lightning:free" "openrouter/nvidia/nemotron-3.5-lightning:free"
+pick OPENCODE_API_KEY   "opencode/deepseek-v4.1-flash-free" "opencode/deepseek-v4.1-flash-free" \
+                        "opencode/nemotron-3.5-lightning-free" "opencode/nemotron-3.5-lightning-free"
+pick CEREBRAS_API_KEY   "cerebras/qwen-3.8-27b" "cerebras/gpt-oss-120b" "cerebras/qwen-3.8-27b" "cerebras/gpt-oss-120b"
+pick GEMINI_API_KEY     "google/gemma-4-31b-it" "google/gemma-4-31b-it" "google/gemma-4-31b-it" "google/gemma-4-31b-it"
+pick ZHIPU_API_KEY      "zai/glm-4.7-flash" "zai/glm-4.7-flash" "zai/glm-4.7-flash" "zai/glm-4.7-flash"
+pick GROQ_API_KEY       "groq/qwen/qwen3.8-27b" "groq/openai/gpt-oss-120b" "groq/openai/gpt-oss-20b" "groq/openai/gpt-oss-20b"
+if [ -z "${EXEC:-}" ] && [ "$KAGGLE_OK" = 1 ]; then
+  EXEC="$KAGGLE_MODEL"; ADVISOR="$KAGGLE_MODEL"; FAST="$KAGGLE_MODEL"; SMALL="$KAGGLE_MODEL"
+fi
+# Títulos: o Groq gpt-oss-20b (~600 tok/s) é ideal para prompts pequenos, se houver chave.
+if [ -n "${GROQ_API_KEY:-}" ]; then SMALL="groq/openai/gpt-oss-20b"; fi
+
+if [ -z "${EXEC:-}" ] && [ -z "$OPENCODE_MODEL" ]; then
+  echo "Nenhuma chave em $CHAVES_DIR/.env e o Kaggle não está no ar."
+  echo "Copie .env.example para $CHAVES_DIR/.env e preencha ao menos uma chave, ou rode: python3 kaggle_llm.py up"
+  exit 1
+fi
+
+export OPENCODE_MODEL="${OPENCODE_MODEL:-$EXEC}"
+export OPENCODE_STRONG_MODEL="${OPENCODE_STRONG_MODEL:-${ADVISOR:-$OPENCODE_MODEL}}"
+export OPENCODE_FAST_MODEL="${OPENCODE_FAST_MODEL:-${FAST:-$OPENCODE_MODEL}}"
+export OPENCODE_SMALL_MODEL="${OPENCODE_SMALL_MODEL:-${SMALL:-$OPENCODE_FAST_MODEL}}"
+# Auxiliar (explore): Kaggle quando no ar (privado, não gasta cota de API); senão, o rápido.
+if [ "$KAGGLE_OK" = 1 ]; then AUX_DEFAULT="$KAGGLE_MODEL"; else AUX_DEFAULT="$OPENCODE_FAST_MODEL"; fi
+export OPENCODE_AUX_MODEL="${OPENCODE_AUX_MODEL:-$AUX_DEFAULT}"
+
+echo "Advisor:   $OPENCODE_STRONG_MODEL"
+echo "Execução:  $OPENCODE_MODEL"
+echo "Rápido:    $OPENCODE_FAST_MODEL"
+echo "Títulos:   $OPENCODE_SMALL_MODEL"
+echo "Auxiliar:  $OPENCODE_AUX_MODEL $( [ "$KAGGLE_OK" = 1 ] && echo '(Kaggle no ar)' || echo '(Kaggle fora do ar)')"
+[ -n "${AGENTE_SO_MOSTRAR:-}" ] && exit 0
+
+# --standalone: servidor privado desta execução, que herda as chaves deste ambiente
+# (o serviço em segundo plano do OpenCode 2 não veria o .env) e fecha junto com o terminal.
+if [ "${1:-}" = run ]; then
+  shift
+  exec opencode run --standalone "$@"
+fi
+exec opencode --standalone "$@"

@@ -1,0 +1,22 @@
+# Segredos (o projeto guarda as chaves em ~/.config/agente-chaves/, mas por garantia)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Plugin memoria (TypeScript)
+node_modules/
+.opencode/plugins/memoria/dist/
+
+# Arquivos locais
+*.bak
+*.log
+.DS_Store

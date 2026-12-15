@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vulnerabilidade de segurança
+    url: https://github.com/OWNER/agente-opensource/security/advisories/new
+    about: Relate em privado, nunca numa issue pública.
