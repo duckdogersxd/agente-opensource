@@ -100,3 +100,33 @@ def test_modelos_escolhidos_sao_ids_conhecidos():
         "groq/openai/gpt-oss-20b",
     }
     assert ids <= conhecidos, f"IDs novos: confira com `opencode models` e atualize o teste: {ids - conhecidos}"
+
+
+def test_cerebras_assume_rapido_e_auxiliar(tmp_path):
+    _, c = rodar(tmp_path, {"OPENCODE_API_KEY": "t", "NVIDIA_API_KEY": "t", "CEREBRAS_API_KEY": "t"})
+    assert c["Execução"] == "opencode/deepseek-v4.1-flash-free"
+    assert c["Rápido"] == c["Auxiliar"] == "cerebras/qwen-3.8-27b"
+
+
+def test_resumos_vao_para_modelo_de_contexto_grande(tmp_path):
+    _, c = rodar(tmp_path, {"OPENCODE_API_KEY": "t", "NVIDIA_API_KEY": "t", "CEREBRAS_API_KEY": "t"})
+    # a Cerebras (131 mil tokens) não comporta o resumo de uma conversa longa do DeepSeek (200 mil)
+    assert c["Resumos"] == "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"
+    _, so_zen = rodar(tmp_path, {"OPENCODE_API_KEY": "t"})
+    assert so_zen["Resumos"] == so_zen["Execução"]
+
+
+def test_documentacao_cita_os_modelos_que_o_iniciar_escolhe(tmp_path):
+    """Evita docs desatualizadas: os modelos gratuitos mudam toda semana."""
+    import re
+
+    chaves = {k: "t" for k in ("OPENCODE_API_KEY", "NVIDIA_API_KEY", "CEREBRAS_API_KEY", "GROQ_API_KEY")}
+    _, c = rodar(tmp_path, chaves)
+    docs = {nome: (ROOT / nome).read_text() for nome in ("README.md", "README.en.md", "AGENTS.md", "docs/modelos.md")}
+    for camada in ("Advisor", "Execução", "Rápido", "Títulos", "Resumos"):
+        nome = c[camada].rsplit("/", 1)[-1]
+        nucleo = re.sub(r"-\d+b(-a\d+b)?$", "", nome)  # nemotron-3.5-super-vl-120b-a12b -> nemotron-3.5-super-vl
+        for arquivo, texto in docs.items():
+            if arquivo == "AGENTS.md" and camada == "Títulos":
+                continue  # o AGENTS.md não lista a camada de títulos
+            assert nucleo in texto, f"{arquivo} não cita o modelo da camada {camada} ({c[camada]})"

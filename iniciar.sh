@@ -7,6 +7,7 @@
 #   RÁPIDO   – tarefas simples e já decididas: rapido                  -> OPENCODE_FAST_MODEL
 #   AUXILIAR – buscas: explore (Kaggle quando no ar)                   -> OPENCODE_AUX_MODEL
 #   TÍTULOS  – títulos de sessão                                       -> OPENCODE_SMALL_MODEL
+#   RESUMOS  – compactação da conversa (contexto grande)              -> OPENCODE_COMPACTION_MODEL
 #
 # A primeira chave preenchida (na ordem da lista abaixo) define as camadas. Não há troca
 # automática de provedor durante a sessão: se um provedor falhar, use /models no OpenCode.
@@ -17,6 +18,8 @@
 #      AGENTE_SO_MOSTRAR=1 ./iniciar.sh   # só mostra a escolha dos modelos e sai
 set -euo pipefail
 cd "$(dirname "$0")"
+# Ferramentas de desenvolvimento do projeto (ruff, pytest) para o formatador e os testes do agente.
+if [ -d .venv/bin ]; then PATH="$PWD/.venv/bin:$PATH"; export PATH; fi
 
 # Segredos ficam fora do projeto, onde as ferramentas do agente (grep, read) não alcançam.
 CHAVES_DIR="${AGENTE_CHAVES_DIR:-$HOME/.config/agente-chaves}"
@@ -64,10 +67,17 @@ pick GROQ_API_KEY       "groq/qwen/qwen3.8-27b" "groq/openai/gpt-oss-120b" "groq
 if [ -z "${EXEC:-}" ] && [ "$KAGGLE_OK" = 1 ]; then
   EXEC="$KAGGLE_MODEL"; ADVISOR="$KAGGLE_MODEL"; FAST="$KAGGLE_MODEL"; SMALL="$KAGGLE_MODEL"
 fi
-# Com Zen + NVIDIA, as tarefas simples vão para a NVIDIA e poupam o limite de uso do Zen.
-if [ "${EXEC:-}" = "opencode/deepseek-v4.1-flash-free" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
+# Tarefas simples e buscas: a Cerebras (qwen-3.8-27b, ~950 tok/s, 4/4 no nível difícil e ~216
+# milhões de tokens/dia grátis) é a melhor opção; senão, com Zen + NVIDIA, a NVIDIA poupa o Zen.
+if [ -n "${CEREBRAS_API_KEY:-}" ]; then
+  FAST="cerebras/qwen-3.8-27b"; SMALL="$FAST"
+elif [ "${EXEC:-}" = "opencode/deepseek-v4.1-flash-free" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   FAST="nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"; SMALL="$FAST"
 fi
+# Compactação: resume a conversa inteira (até ~150 mil tokens com o DeepSeek), então precisa de um
+# modelo com contexto grande. O Super-VL da NVIDIA (1 milhão de tokens) poupa o Zen; a Cerebras não
+# serve aqui (131 mil tokens).
+if [ -n "${NVIDIA_API_KEY:-}" ]; then COMPACTION="nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"; fi
 # Títulos: o Groq gpt-oss-20b (~600 tok/s) é ideal para prompts pequenos, se houver chave.
 if [ -n "${GROQ_API_KEY:-}" ]; then SMALL="groq/openai/gpt-oss-20b"; fi
 
@@ -81,6 +91,7 @@ export OPENCODE_MODEL="${OPENCODE_MODEL:-$EXEC}"
 export OPENCODE_STRONG_MODEL="${OPENCODE_STRONG_MODEL:-${ADVISOR:-$OPENCODE_MODEL}}"
 export OPENCODE_FAST_MODEL="${OPENCODE_FAST_MODEL:-${FAST:-$OPENCODE_MODEL}}"
 export OPENCODE_SMALL_MODEL="${OPENCODE_SMALL_MODEL:-${SMALL:-$OPENCODE_FAST_MODEL}}"
+export OPENCODE_COMPACTION_MODEL="${OPENCODE_COMPACTION_MODEL:-${COMPACTION:-$OPENCODE_MODEL}}"
 # Auxiliar (explore): Kaggle quando no ar (privado, não gasta cota de API); senão, o rápido.
 if [ "$KAGGLE_OK" = 1 ]; then AUX_DEFAULT="$KAGGLE_MODEL"; else AUX_DEFAULT="$OPENCODE_FAST_MODEL"; fi
 export OPENCODE_AUX_MODEL="${OPENCODE_AUX_MODEL:-$AUX_DEFAULT}"
@@ -89,6 +100,7 @@ echo "Advisor:   $OPENCODE_STRONG_MODEL"
 echo "Execução:  $OPENCODE_MODEL"
 echo "Rápido:    $OPENCODE_FAST_MODEL"
 echo "Títulos:   $OPENCODE_SMALL_MODEL"
+echo "Resumos:   $OPENCODE_COMPACTION_MODEL"
 echo "Auxiliar:  $OPENCODE_AUX_MODEL $( [ "$KAGGLE_OK" = 1 ] && echo '(Kaggle no ar)' || echo '(Kaggle fora do ar)')"
 [ -n "${AGENTE_SO_MOSTRAR:-}" ] && exit 0
 

@@ -73,7 +73,12 @@ Dentro do OpenCode:
 | `/pensar <tarefa>` | Resolve a tarefa no modelo Advisor (mais forte, mais lento) |
 | `/revisar [alvo]` | Revisa o diff atual procurando bugs e falhas de segurança, sem editar |
 | `/testar <alvo>` | Escreve e roda testes com `pytest` |
-| `/models` | Troca o modelo da sessão |
+| `/models` | Troca o modelo da sessão (por exemplo, quando um provedor gratuito esgota) |
+| `/undo` e `/redo` | Desfaz e refaz a última resposta, inclusive os arquivos editados (não desfaz comandos de terminal) |
+| `/compact` | Resume a conversa agora, para liberar contexto |
+
+O agente formata os arquivos que edita (ruff para Python) e espera e tenta de novo quando um provedor
+responde 429 (plugin `.opencode/plugins/retry-429`).
 
 Servidor próprio no Kaggle (opcional), com a cota e os comandos: [docs/kaggle.md](docs/kaggle.md).
 
@@ -88,14 +93,26 @@ python3 kaggle_llm.py status    # estado e saúde da URL
 |---|---|---|---|
 | Advisor | Zen `deepseek-v4.1-flash-free` | `plan`, `revisor`, `raciocinio`, `/pensar` | Intelligence Index 41, Terminal-Bench 4.1 53%, ~240 tok/s, pesos abertos (MIT); acertou as armadilhas do nosso benchmark |
 | Execução | Zen `deepseek-v4.1-flash-free` | `build`, `testador` | idem; 65% de reaproveitamento de cache num trabalho real |
-| Rápido | NVIDIA `nemotron-3.5-lightning-30b-a3b` | `rapido` | 3/3 · 3/4 · 2/4 no benchmark; poupa o limite do Zen |
+| Rápido | Cerebras `qwen-3.8-27b` | `rapido` | 3/3 · 3/4 · 4/4 no benchmark, ~950 tok/s, ~216 milhões de tokens/dia grátis |
 | Auxiliar | Kaggle `qwen3.6-35b-a3b` ou o rápido | `explore` | privado, não gasta cota de API |
 | Títulos | Groq `gpt-oss-20b` | títulos de sessão | ~600 tok/s em prompts pequenos |
+| Resumos | NVIDIA `nemotron-3.5-super-vl` | compactação da conversa | 1 milhão de tokens de contexto; poupa o Zen |
 
 Sem chave do Zen, a NVIDIA assume: Super-VL na Execução e Step-5 no Advisor. Os modelos gratuitos do Zen
 mudam com frequência e só funcionam dentro do OpenCode. Para um Advisor mais forte e bem mais lento,
 use `OPENCODE_STRONG_MODEL=nvidia/moonshotai/kimi-k3.1-pro` em `~/.config/agente-chaves/.env`.
 Detalhes e resultados completos: [docs/modelos.md](docs/modelos.md) e [`bench/resultados/`](bench/resultados/).
+
+## Solução de problemas
+
+| Sintoma | O que fazer |
+|---|---|
+| `429` ou "rate limit" | O plugin `retry-429` espera e tenta de novo sozinho (até ~4 min). Se persistir, use `/models` e troque de provedor. |
+| `FreeUsageLimitError` (OpenCode Zen) | A cota gratuita do Zen acabou por enquanto: `/models` e escolha um modelo da NVIDIA ou da Cerebras. |
+| "Model unavailable" / modelo sumiu | Os modelos gratuitos mudam: confira com `opencode models` e atualize o `iniciar.sh` (veja [CONTRIBUTING.md](CONTRIBUTING.md)). |
+| Chave recusada (`401`) | `./scripts/verificar_chaves.sh` e `python3 scripts/testar_provedores.py`; problemas por provedor em [docs/provedores.md](docs/provedores.md). |
+| Kaggle fora do ar ou URL nova | `python3 kaggle_llm.py status`; depois de cada `up`, reabra o `./iniciar.sh` (a URL do túnel muda). |
+| Agente lento em contexto longo | `/compact` resume a conversa; no Kaggle (T4), prompts acima de ~30 mil tokens demoram. |
 
 ## Estrutura
 

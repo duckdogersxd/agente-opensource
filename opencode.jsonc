@@ -46,6 +46,10 @@
     // zai) já estão no catálogo do OpenCode: basta a chave em ~/.config/agente-chaves/.env.
   },
 
+  // Formata os arquivos depois de cada edição do agente (ruff para Python, shfmt para shell se
+  // estiver instalado). O ./iniciar.sh põe o .venv/bin do projeto no PATH para achar o ruff.
+  "formatter": true,
+
   // Resume a conversa com folga, antes de estourar o contexto (importante no Kaggle, 64k).
   "compaction": {
     "auto": true,
@@ -61,6 +65,8 @@
   //   OPENCODE_SMALL_MODEL   títulos de sessão                                        (camada SMALL)
   "agents": {
     "title": { "model": "{env:OPENCODE_SMALL_MODEL}" },
+    // Resumo da conversa num modelo de contexto grande, sem gastar o limite do modelo principal.
+    "compaction": { "model": "{env:OPENCODE_COMPACTION_MODEL}" },
     "explore": { "model": "{env:OPENCODE_AUX_MODEL}" },
     // Planejar exige raciocínio: modelo forte. Pode gravar planos em .opencode/plans/.
     "plan": {
@@ -147,5 +153,31 @@
     { "action": "shell", "resource": "wget *|*sh*", "effect": "deny" },
     { "action": "shell", "resource": "env", "effect": "ask" },
     { "action": "shell", "resource": "printenv*", "effect": "ask" }
+  ],
+
+  // Policies: bloqueios definitivos. Diferente das permissions acima, não perguntam e valem
+  // mesmo depois de uma aprovação "Allow always". A última regra que combinar vale; "allow"
+  // nunca libera nada sozinho, só desfaz um "deny" anterior e devolve a decisão às permissions.
+  "policies": [
+    // Pasta de chaves do projeto (fora do repositório): nenhuma ferramenta pode tocar.
+    { "action": "tool.use", "resource": "external_directory:*/.config/agente-chaves*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.config/agente-chaves/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*/.config/agente-chaves/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*agente-chaves*", "effect": "deny" },
+    // Arquivos .env em qualquer lugar (o modelo .env.example continua legível).
+    { "action": "tool.use", "resource": "read:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*.env.example", "effect": "allow" },
+    { "action": "tool.use", "resource": "edit:*.env", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*.env.*", "effect": "deny" },
+    // Credenciais do sistema.
+    { "action": "tool.use", "resource": "read:*/.ssh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.aws/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.kaggle/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*.ssh/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*.kaggle/*", "effect": "deny" },
+    // Baixar e executar script direto da internet.
+    { "action": "tool.use", "resource": "shell:curl *|*sh*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:wget *|*sh*", "effect": "deny" }
   ]
 }
