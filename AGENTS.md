@@ -21,7 +21,8 @@ Responda e escreva comentários em português do Brasil.
 - `kaggle/servidor_llm.py`: modelo do script que roda no Kaggle; o marcador da linha `CONFIG` é
   substituído no deploy.
 - `bench/`: benchmark dos modelos e medição de contexto. `scripts/`: verificação de chaves e provedores.
-- `.opencode/`: comandos, skills e o plugin experimental `memoria` (desligado).
+- `.opencode/`: comandos e skills do agente. `experimental/memoria/`: plugin de memória que não
+  funciona no OpenCode 2 (precisa ser reescrito com `Plugin.define`); não edite sem um plano.
 - `tests/`: testes com `pytest`, sem rede e sem chaves reais.
 
 ## Fluxo de trabalho
@@ -56,10 +57,10 @@ Isso é o escopo; recursos extras não são. Escolha a primeira opção que reso
 
 ## Divisão do trabalho entre modelos
 
-| Camada | Variável | Usada por | Modelo padrão (chave NVIDIA) |
+| Camada | Variável | Usada por | Modelo padrão (chaves Zen + NVIDIA) |
 |---|---|---|---|
-| Advisor | `OPENCODE_STRONG_MODEL` | `plan`, `revisor`, `raciocinio`, `/pensar` | `step-5-preview` |
-| Execução | `OPENCODE_MODEL` | `build`, `testador` | `nemotron-3.5-super-vl` |
+| Advisor | `OPENCODE_STRONG_MODEL` | `plan`, `revisor`, `raciocinio`, `/pensar` | Zen `deepseek-v4.1-flash-free` |
+| Execução | `OPENCODE_MODEL` | `build`, `testador` | Zen `deepseek-v4.1-flash-free` |
 | Rápido | `OPENCODE_FAST_MODEL` | `rapido` | `nemotron-3.5-lightning` |
 | Auxiliar | `OPENCODE_AUX_MODEL` | `explore` | Kaggle (se no ar) ou o rápido |
 

@@ -14,7 +14,7 @@ __pycache__/
 
 # Plugin memoria (TypeScript)
 node_modules/
-.opencode/plugins/memoria/dist/
+experimental/memoria/dist/
 
 # Arquivos locais
 *.bak

@@ -1,9 +1,12 @@
 # Plugin `memoria` (experimental)
 
-> **Experimental e desligado por padrão.** O código está aqui para evolução, mas o plugin não é
-> carregado pelo `opencode.jsonc` do projeto e ainda não foi testado de ponta a ponta. A configuração
-> mostrada abaixo usa um formato que o OpenCode 2 ignora (ele espera `"plugins": ["<pasta ou pacote>"]`);
-> ativar o plugin exige ajustar isso, compilar (`npm ci && npm run build`) e testar.
+> **Não funciona no OpenCode 2.** Testado em 15/12/2026: o OpenCode recusa o módulo com
+> `Plugin must export a ...`, porque ele não usa a interface oficial
+> (`import { Plugin } from "@opencode/plugin"` e `export default Plugin.define({ id, setup(ctx) })`;
+> veja https://opencode.ai/docs/build/plugins). Também depende de `better-sqlite3`, um módulo nativo do
+> Node. Por isso ele fica em `experimental/`, fora da pasta `.opencode/plugins/`, que o OpenCode carrega
+> sozinho. Para usá-lo, é preciso reescrever a camada de integração; a descrição abaixo é o projeto
+> original.
 
 
 O projeto inclui um plugin nativo do OpenCode 2 para memória persistente entre sessões, com recall automático, extração de lições e scoping por projeto.

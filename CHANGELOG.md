@@ -6,6 +6,25 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Alterado
+
+- Execução e Advisor agora usam o DeepSeek V4.1 Flash gratuito do OpenCode Zen quando há
+  `OPENCODE_API_KEY` (Intelligence Index 41 e Terminal-Bench 4.1 de 53%, contra 14 e 0% do
+  Nemotron 3.5 Super-VL). Com Zen e NVIDIA, as tarefas simples ficam na NVIDIA para poupar o Zen.
+
+### Corrigido
+
+- Plugin `memoria` movido para `experimental/`: o OpenCode 2 tentava carregá-lo em toda sessão
+  (a pasta `.opencode/plugins/` é carregada automaticamente) e falhava, porque ele não usa
+  `Plugin.define` do `@opencode/plugin`.
+- Lista de modelos do benchmark enviava IDs com o prefixo do provedor (`nvidia/nvidia/...`), que as
+  APIs recusam; adicionado teste.
+
+### Adicionado
+
+- Candidatos novos no benchmark: Kimi K3.1 Pro, GLM-5.3 Flash e Qwen4 35B-A3B (NVIDIA), Inkling-2-small,
+  Qwen3.8-27B e gpt-oss-120b (Cerebras) e GLM-5.3 (OpenRouter).
+
 ## [0.1.0] - 2026-12-15
 
 ### Adicionado
