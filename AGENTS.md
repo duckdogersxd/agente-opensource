@@ -10,6 +10,7 @@ Responda e escreva comentários em português do Brasil.
 - Lint e formatação: `ruff check .` e `ruff format --check .`; shell: `shellcheck iniciar.sh scripts/*.sh`
 - Ver os modelos escolhidos sem abrir o OpenCode: `AGENTE_SO_MOSTRAR=1 ./iniciar.sh`
 - Testar o servidor do Kaggle (precisa dele no ar): `python3 kaggle_llm.py testar`
+- Arquivos editados com `write`/`edit` são formatados sozinhos (ruff); arquivos escritos pelo terminal não.
 - Não use `opencode debug config` para validar o JSON: ele responde ok mesmo com o arquivo quebrado.
   Os testes (`tests/test_config.py`) validam o `opencode.jsonc`.
 
@@ -61,8 +62,9 @@ Isso é o escopo; recursos extras não são. Escolha a primeira opção que reso
 |---|---|---|---|
 | Advisor | `OPENCODE_STRONG_MODEL` | `plan`, `revisor`, `raciocinio`, `/pensar` | Zen `deepseek-v4.1-flash-free` |
 | Execução | `OPENCODE_MODEL` | `build`, `testador` | Zen `deepseek-v4.1-flash-free` |
-| Rápido | `OPENCODE_FAST_MODEL` | `rapido` | `nemotron-3.5-lightning` |
+| Rápido | `OPENCODE_FAST_MODEL` | `rapido` | Cerebras `qwen-3.8-27b` |
 | Auxiliar | `OPENCODE_AUX_MODEL` | `explore` | Kaggle (se no ar) ou o rápido |
+| Resumos | `OPENCODE_COMPACTION_MODEL` | compactação | NVIDIA `nemotron-3.5-super-vl` (contexto de 1M) |
 
 - Faça você mesmo o trabalho normal de código.
 - Delegue ao `raciocinio` problemas difíceis (algoritmo, lógica com muitas condições, bug sutil,

@@ -1,6 +1,9 @@
 # Segurança: o que o projeto faz e o que você deve fazer
 
 **No agente:**
+- **Policies** (`opencode.jsonc`) bloqueiam de forma definitiva a pasta de chaves, arquivos `.env`, `~/.ssh`,
+  `~/.aws`, `~/.kaggle` e `curl … | sh`: não perguntam e valem mesmo depois de uma aprovação "Allow always"
+  ou do modo `--auto` (testado). As permissions cobrem o resto e podem ser afrouxadas pelo usuário.
 - **As chaves ficam fora do projeto**, em `~/.config/agente-chaves/` (700/600). O agente tem leitura, edição, `grep` e terminal negados nessa pasta (testado), além de `~/.kaggle`, `~/.ssh`, `~/.aws` e da configuração do OpenCode. Se um `.env` antigo aparecer na pasta do projeto, o `iniciar.sh` o move para lá.
 - Fora da pasta do projeto, o agente pergunta antes de ler ou escrever. O OpenCode 2 permite isso por padrão.
 - `git push`, `rm -rf`, `sudo`, instalações globais, `pip install`, `env` e `printenv` pedem confirmação; `curl … | sh` é bloqueado.
@@ -17,3 +20,13 @@
 - Uma conta por pessoa: não crie contas extras para somar horas.
 
 Para relatar uma vulnerabilidade, veja [SECURITY.md](../SECURITY.md).
+
+## Recursos desligados de propósito
+
+| Recurso | Por quê |
+|---|---|
+| Warming (manter o cache aquecido) | Cada aquecimento é uma requisição: consome as cotas dos planos gratuitos. |
+| Servidores MCP | Ampliam a superfície de injeção de prompt; se ligar algum, fixe a versão e restrinja `mcp.use` nas policies. |
+| Websearch | Exige chave de um serviço de busca e traz conteúdo externo para o contexto (injeção de prompt). |
+| References (repositórios externos no contexto) | Mesmo risco de injeção; use só com repositórios de confiança. |
+| Plugin `memoria` | Não funciona no OpenCode 2 (veja `experimental/memoria/README.md`). |

@@ -15,6 +15,7 @@ def test_agentes_e_camadas(config):
         "rapido": "{env:OPENCODE_FAST_MODEL}",
         "explore": "{env:OPENCODE_AUX_MODEL}",
         "title": "{env:OPENCODE_SMALL_MODEL}",
+        "compaction": "{env:OPENCODE_COMPACTION_MODEL}",
     }
     for nome, modelo in esperado.items():
         assert agentes[nome]["model"] == modelo, nome
@@ -55,3 +56,28 @@ def test_modelos_do_kaggle_batem_com_a_cli(config):
     no_config = set(config["providers"]["kaggle"]["models"])
     na_cli = {m["alias"] for m in kaggle_llm.MODELOS.values()}
     assert na_cli <= no_config, na_cli - no_config
+
+
+def test_policies_bloqueiam_segredos_de_forma_definitiva(config):
+    """Policies valem mesmo depois de um "Allow always"; as permissions não."""
+    pol = {r["resource"]: r["effect"] for r in config["policies"] if r["action"] == "tool.use"}
+    for recurso in [
+        "external_directory:*/.config/agente-chaves*",
+        "read:*/.config/agente-chaves/*",
+        "edit:*/.config/agente-chaves/*",
+        "shell:*agente-chaves*",
+        "read:*.env",
+        "read:*.env.*",
+        "edit:*.env",
+        "read:*/.ssh/*",
+        "read:*/.kaggle/*",
+        "shell:curl *|*sh*",
+    ]:
+        assert pol.get(recurso) == "deny", recurso
+    assert pol["read:*.env.example"] == "allow"
+    recursos = [r["resource"] for r in config["policies"]]
+    assert recursos.index("read:*.env.example") > recursos.index("read:*.env.*"), "o allow precisa vir depois do deny"
+
+
+def test_formatador_ligado(config):
+    assert config["formatter"] is True

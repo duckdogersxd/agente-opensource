@@ -48,12 +48,17 @@ Optional Kaggle server: `python3 kaggle_llm.py up` (see [docs/kaggle.md](docs/ka
 |---|---|---|---|
 | Advisor | Zen `deepseek-v4.1-flash-free` | `plan`, `revisor`, `raciocinio`, `/pensar` | Intelligence Index 41 (public) |
 | Execution | Zen `deepseek-v4.1-flash-free` | `build`, `testador` | Intelligence Index 41 (public) |
-| Fast | NVIDIA `nemotron-3.5-lightning-30b-a3b` | `rapido` | 3/3 · 3/4 · 2/4 |
+| Fast | Cerebras `qwen-3.8-27b` | `rapido` | 3/3 · 3/4 · 4/4, ~950 tok/s |
 | Auxiliary | Kaggle `qwen3.6-35b-a3b` or the fast model | `explore` | 3/3 · 3/4 · 2/4 |
 | Titles | Groq `gpt-oss-20b` | session titles | — |
+| Summaries | NVIDIA `nemotron-3.5-super-vl` | conversation compaction | 1M-token context |
 
 Without a Zen key, NVIDIA takes over (Super-VL for execution, Step-5 as advisor). Zen free models
 change often and only work inside OpenCode.
+
+Inside OpenCode, `/undo` and `/redo` revert the last response's file edits, `/compact` summarizes the
+conversation, and `/models` switches models when a free provider runs out. Edited files are formatted
+(ruff) and HTTP 429 responses are retried with backoff (`.opencode/plugins/retry-429`).
 
 ## Security
 

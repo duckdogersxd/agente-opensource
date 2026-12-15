@@ -8,10 +8,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Segurança
 
+- Policies do OpenCode 2 bloqueiam de forma definitiva a pasta de chaves, `.env`, `~/.ssh`, `~/.aws`,
+  `~/.kaggle` e `curl … | sh`, mesmo com "Allow always" ou `--auto`.
+
 - Branch `main` protegida: só por pull request, com a CI passando, conversas resolvidas e sem
   force-push nem exclusão. Fluxo de fork e PR documentado no `CONTRIBUTING.md`.
 
 ### Alterado
+
+- Cerebras `qwen-3.8-27b` nos níveis Rápido e Auxiliar; compactação no Nemotron 3.5 Super-VL (contexto
+  de 1 milhão de tokens), poupando o limite do Zen.
 
 - Execução e Advisor agora usam o DeepSeek V4.1 Flash gratuito do OpenCode Zen quando há
   `OPENCODE_API_KEY` (Intelligence Index 41 e Terminal-Bench 4.1 de 53%, contra 14 e 0% do
@@ -26,6 +32,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   APIs recusam; adicionado teste.
 
 ### Adicionado
+
+- Formatador automático (ruff) nos arquivos editados pelo agente.
+- Plugin `retry-429`: espera e tenta de novo em erros 429 e 5xx; não insiste quando a cota do Zen acaba.
+- README: comandos nativos `/undo`, `/redo` e `/compact` e seção "Solução de problemas".
 
 - Candidatos novos no benchmark: Kimi K3.1 Pro, GLM-5.3 Flash e Qwen4 35B-A3B (NVIDIA), Inkling-2-small,
   Qwen3.8-27B e gpt-oss-120b (Cerebras) e GLM-5.3 (OpenRouter).
