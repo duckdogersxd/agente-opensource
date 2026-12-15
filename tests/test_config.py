@@ -1,0 +1,57 @@
+"""Valida o opencode.jsonc (o `opencode debug config` aceita até arquivo quebrado)."""
+
+from conftest import ROOT
+
+import kaggle_llm
+
+
+def test_agentes_e_camadas(config):
+    agentes = config["agents"]
+    esperado = {
+        "plan": "{env:OPENCODE_STRONG_MODEL}",
+        "revisor": "{env:OPENCODE_STRONG_MODEL}",
+        "raciocinio": "{env:OPENCODE_STRONG_MODEL}",
+        "testador": "{env:OPENCODE_MODEL}",
+        "rapido": "{env:OPENCODE_FAST_MODEL}",
+        "explore": "{env:OPENCODE_AUX_MODEL}",
+        "title": "{env:OPENCODE_SMALL_MODEL}",
+    }
+    for nome, modelo in esperado.items():
+        assert agentes[nome]["model"] == modelo, nome
+    assert config["model"] == "{env:OPENCODE_MODEL}"
+    assert config["commands"]["pensar"]["model"] == "{env:OPENCODE_STRONG_MODEL}"
+
+
+def test_subagentes_somente_leitura_nao_editam(config):
+    for nome in ("revisor", "raciocinio"):
+        regras = config["agents"][nome]["permissions"]
+        assert {"action": "edit", "resource": "*", "effect": "deny"} in regras, nome
+
+
+def test_segredos_bloqueados(config):
+    regras = {(r["action"], r["resource"]): r["effect"] for r in config["permissions"]}
+    for acao, recurso in [
+        ("external_directory", "~/.config/agente-chaves/*"),
+        ("read", "~/.config/agente-chaves/*"),
+        ("read", "*.env"),
+        ("read", "*.env.*"),
+        ("read", "~/.ssh/*"),
+        ("read", "~/.kaggle/*"),
+        ("shell", "*.env*"),
+        ("shell", "*agente-chaves*"),
+    ]:
+        assert regras.get((acao, recurso)) == "deny", (acao, recurso)
+    assert regras[("read", "*.env.example")] == "allow"
+
+
+def test_sem_chaves_no_arquivo():
+    texto = (ROOT / "opencode.jsonc").read_text()
+    assert "apiKey" not in texto or all("{env:" in linha for linha in texto.splitlines() if '"apiKey"' in linha), (
+        "apiKey precisa vir de {env:...}"
+    )
+
+
+def test_modelos_do_kaggle_batem_com_a_cli(config):
+    no_config = set(config["providers"]["kaggle"]["models"])
+    na_cli = {m["alias"] for m in kaggle_llm.MODELOS.values()}
+    assert na_cli <= no_config, na_cli - no_config

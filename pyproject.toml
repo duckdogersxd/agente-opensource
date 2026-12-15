@@ -1,0 +1,34 @@
+[project]
+name = "agente-opensource"
+version = "0.1.0"
+description = "Agente de código open source (OpenCode) com modelos abertos de chave gratuita e um servidor próprio no Kaggle."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+# Sem dependências de execução: os scripts usam só a biblioteca padrão.
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6", "pre-commit>=3", "shellcheck-py>=0.10"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".opencode/plugins/memoria/node_modules", ".opencode/plugins/memoria/dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+ignore = [
+  "S603", "S607",  # subprocess com argumentos fixos é o propósito dos scripts
+  "S310",          # urllib com URLs https fixas dos provedores
+  "E501",          # o formatador cuida do comprimento das linhas
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra -m 'not rede'"
+markers = ["rede: testes que acessam a internet (rode com `pytest -m rede`)"]
