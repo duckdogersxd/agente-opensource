@@ -24,11 +24,22 @@ Os testes não usam rede nem chaves reais. Testes que dependem de provedores ou 
 
 ## Pull requests
 
-1. Crie um *branch* a partir de `main` (`feat/…`, `fix/…`, `docs/…`).
-2. Faça commits pequenos no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/)
+A branch `main` é protegida: **ninguém envia commits direto para ela**, nem o mantenedor. Toda
+mudança entra por pull request, que só pode ser integrado com a CI passando (lint e testes em Python
+3.10 e 3.13 e varredura de segredos) e com as conversas resolvidas. Os PRs são integrados com
+*squash*, e o branch é apagado depois.
+
+1. Faça um **fork** do repositório (botão *Fork* no GitHub) e clone o seu fork.
+2. Crie um *branch* a partir de `main` (`feat/…`, `fix/…`, `docs/…`).
+3. Faça commits pequenos no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/)
    (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`).
-3. Rode `make check` e registre mudanças visíveis no [`CHANGELOG.md`](CHANGELOG.md), em "Não lançado".
-4. Preencha o modelo do PR: o que mudou, por quê e como foi testado.
+4. Rode `make check` e registre mudanças visíveis no [`CHANGELOG.md`](CHANGELOG.md), em "Não lançado".
+5. Envie o branch para o **seu fork** e abra o PR contra `main` deste repositório, preenchendo o
+   modelo: o que mudou, por quê e como foi testado.
+6. Responda aos comentários da revisão; um novo envio descarta aprovações anteriores.
+
+Para manter o fork atualizado: `git remote add upstream https://github.com/duckdogersxd/agente-opensource.git`
+e depois `git fetch upstream && git rebase upstream/main`.
 
 ## Mudanças em modelos e provedores
 
