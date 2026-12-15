@@ -28,5 +28,5 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   gratuito, de 8 mil tokens/min, não comporta um passo do agente).
 - Leitura da cota de GPU do Kaggle com valores no formato `"1601.269887.0s"`.
 
-[Não lançado]: https://github.com/OWNER/agente-opensource/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/OWNER/agente-opensource/releases/tag/v0.1.0
+[Não lançado]: https://github.com/duckdogersxd/agente-opensource/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/duckdogersxd/agente-opensource/releases/tag/v0.1.0
