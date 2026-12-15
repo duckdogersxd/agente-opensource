@@ -1,10 +1,7 @@
 version: 2
 updates:
+  # O plugin experimental/memoria não é usado (não funciona no OpenCode 2), então não recebe atualizações.
   - package-ecosystem: github-actions
     directory: /
-    schedule:
-      interval: monthly
-  - package-ecosystem: npm
-    directory: /experimental/memoria
     schedule:
       interval: monthly
