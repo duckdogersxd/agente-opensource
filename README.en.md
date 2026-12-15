@@ -1,6 +1,6 @@
 # agente-opensource
 
-[![CI](https://github.com/OWNER/agente-opensource/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/agente-opensource/actions/workflows/ci.yml)
+[![CI](https://github.com/duckdogersxd/agente-opensource/actions/workflows/ci.yml/badge.svg)](https://github.com/duckdogersxd/agente-opensource/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 *[Leia em português](README.md) — the detailed documentation in `docs/` is in Portuguese.*
@@ -32,7 +32,7 @@ parts:
 Requirements: Linux or macOS, Node 18+, Python 3.10+ and `curl`.
 
 ```bash
-git clone https://github.com/OWNER/agente-opensource.git && cd agente-opensource
+git clone https://github.com/duckdogersxd/agente-opensource.git && cd agente-opensource
 npm install -g @opencode/cli                     # OpenCode 2
 mkdir -p ~/.config/agente-chaves && chmod 700 ~/.config/agente-chaves
 cp .env.example ~/.config/agente-chaves/.env     # fill in at least one key (e.g. NVIDIA)

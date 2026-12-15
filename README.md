@@ -1,6 +1,6 @@
 # agente-opensource
 
-[![CI](https://github.com/OWNER/agente-opensource/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/agente-opensource/actions/workflows/ci.yml)
+[![CI](https://github.com/duckdogersxd/agente-opensource/actions/workflows/ci.yml/badge.svg)](https://github.com/duckdogersxd/agente-opensource/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 [![OpenCode 2](https://img.shields.io/badge/OpenCode-2.5-black)](https://opencode.ai)
 
@@ -45,7 +45,7 @@ Sua máquina                                     Kaggle (2× T4, cota semanal de
 Requisitos: Linux ou macOS, Node 18+, Python 3.10+ e `curl`.
 
 ```bash
-git clone https://github.com/OWNER/agente-opensource.git && cd agente-opensource
+git clone https://github.com/duckdogersxd/agente-opensource.git && cd agente-opensource
 npm install -g @opencode/cli                     # OpenCode 2
 mkdir -p ~/.config/agente-chaves && chmod 700 ~/.config/agente-chaves
 cp .env.example ~/.config/agente-chaves/.env     # preencha ao menos uma chave (ex.: NVIDIA)
