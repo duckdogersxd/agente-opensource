@@ -203,7 +203,7 @@ def resumo_uso(registros: list[dict], desde_ms: float, sessao: str | None = None
     """Uma linha por provedor: requisições, erros, retries e as mensagens de erro mais comuns."""
     por = collections.defaultdict(lambda: {"req": 0, "erros": 0, "retries": 0, "msgs": collections.Counter()})
     for r in registros:
-        if r["t"] < desde_ms or (sessao and r.get("sessao") != sessao):
+        if r["tipo"] not in ("requisicao", "retry") or r["t"] < desde_ms or (sessao and r.get("sessao") != sessao):
             continue
         p = por[r.get("provedor") or "?"]
         status = r.get("status") or 0

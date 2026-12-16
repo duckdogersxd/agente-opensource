@@ -31,6 +31,13 @@ export type Registro =
       saida: number
       raciocinio: number
       cacheLido: number
+      limite?: number // contexto máximo do modelo, para o scripts/acompanhar.py mostrar a porcentagem
+    }
+  | {
+      tipo: "evento" // evento do servidor ligado à compactação (session.compaction.*)
+      t: number
+      sessao?: string
+      nome: string
     }
   | {
       tipo: "retry"
@@ -60,6 +67,18 @@ export function mensagemSegura(m: string | undefined): string | undefined {
   if (!t) return undefined
   if (pareceSegredo(t)) return "[omitida: parecia conter uma credencial]"
   return t.slice(0, 160)
+}
+
+/** provedor/modelo -> limite de contexto, a partir de ctx.model.list() (aceita {data: [...]} ou a lista). */
+export function mapaDeLimites(lista: unknown): Map<string, number> {
+  const itens: any[] = Array.isArray(lista) ? lista : Array.isArray((lista as any)?.data) ? (lista as any).data : []
+  const mapa = new Map<string, number>()
+  for (const m of itens) {
+    const contexto = m?.limit?.context
+    const id = m?.modelID ?? m?.id
+    if (typeof contexto === "number" && m?.providerID && id) mapa.set(`${m.providerID}/${id}`, contexto)
+  }
+  return mapa
 }
 
 /** Host sem caminho nem parâmetros (ex.: api.groq.com). */
@@ -123,7 +142,7 @@ export function resumir(registros: Registro[], desdeMs: number, agoraMs = Date.n
     return g
   }
   for (const r of registros) {
-    if (r.t < desdeMs) continue
+    if (r.t < desdeMs || r.tipo === "evento") continue
     const g = grupo(r)
     if (r.tipo === "requisicao") {
       g.requisicoes++

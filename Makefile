@@ -1,7 +1,7 @@
 VENV ?= .venv
 PY := $(VENV)/bin/python
 
-.PHONY: help venv lint format test check diagnostico
+.PHONY: help venv lint format test check diagnostico acompanhar
 
 help: ## Mostra os comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -27,3 +27,6 @@ check: lint test ## Lint + testes (o mesmo que a CI)
 
 diagnostico: ## Relatório para investigar erros, sem segredos (SESSAO=<id> de `opencode session list`)
 	python3 scripts/diagnosticar.py $(if $(SESSAO),--sessao $(SESSAO))
+
+acompanhar: ## Mostra ao vivo contexto, resumos, trocas de modelo e limites (SESSAO=<id> opcional)
+	python3 scripts/acompanhar.py $(if $(SESSAO),--sessao $(SESSAO))
