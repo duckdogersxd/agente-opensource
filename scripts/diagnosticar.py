@@ -11,7 +11,7 @@ relatório pode ser colado numa issue. Confira antes mesmo assim.
 Uso:
   python3 scripts/diagnosticar.py                      # últimas 24 h
   python3 scripts/diagnosticar.py --horas 2
-  python3 scripts/diagnosticar.py --sessao ses_d852...  # o id aparece no erro ou em /sessions
+  python3 scripts/diagnosticar.py --sessao ses_d852...  # ids: opencode session list
   python3 scripts/diagnosticar.py --sem-rede            # não testa os provedores
 """
 
@@ -305,11 +305,14 @@ def relatorio(horas: float, sessao: str | None, com_rede: bool) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--horas", type=float, default=24, help="janela dos erros e do uso (padrão 24)")
-    ap.add_argument("--sessao", help="id da sessão (ses_...) para ver só o que a envolve")
+    ap.add_argument("--sessao", help="id da sessão para ver só o que a envolve (liste com: opencode session list)")
     ap.add_argument("--sem-rede", action="store_true", help="não testa os provedores pela internet")
     a = ap.parse_args(argv)
     if a.sessao and not re.fullmatch(r"ses_[A-Za-z0-9]+", a.sessao):
-        ap.error("o id da sessão começa com ses_ e só tem letras e números")
+        ap.error(
+            f"id de sessão inválido: {a.sessao!r}. Troque pelo id real, que começa com ses_ e só tem letras e "
+            "números. Para ver os ids, rode na pasta do projeto: opencode session list"
+        )
     print(relatorio(max(a.horas, 0.1), a.sessao, not a.sem_rede))
     return 0
 

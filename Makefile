@@ -4,7 +4,7 @@ PY := $(VENV)/bin/python
 .PHONY: help venv lint format test check diagnostico
 
 help: ## Mostra os comandos
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
 venv: ## Cria o ambiente de desenvolvimento
 	python3 -m venv $(VENV)
@@ -25,5 +25,5 @@ test: ## Roda os testes (Python e plugins do OpenCode; os plugins pedem Node 22.
 
 check: lint test ## Lint + testes (o mesmo que a CI)
 
-diagnostico: ## Relatório para investigar erros (sem segredos; SESSAO=ses_... para uma sessão)
+diagnostico: ## Relatório para investigar erros, sem segredos (SESSAO=<id> de `opencode session list`)
 	python3 scripts/diagnosticar.py $(if $(SESSAO),--sessao $(SESSAO))
