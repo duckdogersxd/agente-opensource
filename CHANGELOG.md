@@ -8,6 +8,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Segurança
 
+- Plugin `ambiente-seguro`: os comandos de terminal do agente não herdam mais as chaves de API. Antes,
+  qualquer comando (`echo $NVIDIA_API_KEY`, `python -c ...`) lia as chaves sem pedir aprovação.
+- Modo privado: com a Execução no Kaggle, nenhuma outra camada manda a conversa para fora (antes, a
+  compactação a enviava inteira para a NVIDIA, e títulos e tarefas rápidas iam para Groq e Cerebras).
+- Policies novas: `env`, `printenv`, `~/.aws` no terminal e leitura e edição de `~/.config/opencode` e
+  `~/.local/share/opencode` (onde fica o `auth.json`), que antes só tinham `deny` nas permissions.
+- `scripts/diagnosticar.py` redige os mesmos formatos de credencial que os plugins (AWS, Slack,
+  `github_pat_`, chave privada e senha em URL faltavam).
+
 - Policies do OpenCode 2 bloqueiam de forma definitiva a pasta de chaves, `.env`, `~/.ssh`, `~/.aws`,
   `~/.kaggle` e `curl … | sh`, mesmo com "Allow always" ou `--auto`.
 
@@ -25,6 +34,14 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 
+- Benchmark de agente: o cenário `implementar` não rodava os testes escritos pelo agente (3 testes
+  quebrados passavam); a resposta final juntava só o último trecho de texto. Novo `--repeticoes`.
+- Memória: relê o armazenamento a cada 30 s (o que outra janela salvava não aparecia).
+- `/uso` lê também o arquivo girado (`uso.jsonl.1`); o diagnóstico avisa quando a sessão não tem
+  registro, e a dica do 429 não casa mais com números como `14290`; o `retry-429` não quebra com um
+  erro que não vira JSON.
+- O detector de credenciais saiu da pasta da memória para `.opencode/lib/segredos.ts`: o plugin `uso`
+  dependia dela.
 - `retry-429` pulava a primeira espera (o OpenCode chama o hook com `attempt = 2` na primeira nova
   tentativa): o 429 começava em 30 s e o 5xx tentava só 2 vezes. Agora segue 15/30/60/120 s e 5/10/20 s.
 - O erro `503 Account authentication is unavailable` (instabilidade do serviço de contas do Zen) agora

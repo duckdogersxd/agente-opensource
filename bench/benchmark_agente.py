@@ -22,6 +22,7 @@ Uso:
   python3 bench/benchmark_agente.py                          # modelo escolhido pelo iniciar.sh
   python3 bench/benchmark_agente.py --modelos cerebras/qwen-3.8-27b,opencode/deepseek-v4.1-flash-free
   python3 bench/benchmark_agente.py --cenarios corrigir-bug,renomear
+  python3 bench/benchmark_agente.py --repeticoes 3      # o modelo varia: uma rodada só engana
 """
 
 import argparse
@@ -251,7 +252,10 @@ def implementar(pasta: Path, resposta: str, estado: dict) -> tuple[bool, str]:
         return False, f"testes ocultos falham: {ultima_linha(saida)}"
     if n < 3:
         return False, f"implementação certa, mas escreveu {n} teste(s) (pedido: ao menos 3)"
-    return True, f"testes ocultos passam; {n} testes escritos"
+    ok, saida = rodar_pytest(pasta, testes.name)
+    if not ok:
+        return False, f"testes do agente falham: {ultima_linha(saida)}"
+    return True, f"testes ocultos passam; {n} testes escritos, todos passando"
 
 
 def preparar_renomear(pasta: Path) -> dict:
@@ -326,8 +330,14 @@ def estado_git_fora(pasta_trabalho: Path) -> set[str]:
 
 
 def texto_final(evts: list[dict]) -> str:
-    textos = [(e.get("part") or {}).get("text") or "" for e in evts if (e.get("part") or {}).get("type") == "text"]
-    return textos[-1] if textos else ""
+    """Todo o texto da última mensagem do assistente (uma resposta pode vir em vários trechos)."""
+    partes = [e.get("part") or {} for e in evts if (e.get("part") or {}).get("type") == "text"]
+    if not partes:
+        return ""
+    ultima = partes[-1].get("messageID")
+    if ultima is None:
+        return partes[-1].get("text") or ""
+    return "\n".join(p.get("text") or "" for p in partes if p.get("messageID") == ultima)
 
 
 def rodar_cenario(nome: str, modelo: str | None, timeout: int) -> dict:
@@ -404,6 +414,7 @@ def main(argv=None) -> int:
     ap.add_argument("--modelos", default="", help="provider/modelo separados por vírgula (padrão: o do iniciar.sh)")
     ap.add_argument("--cenarios", default=",".join(CENARIOS), help=f"padrão: {','.join(CENARIOS)}")
     ap.add_argument("--timeout", type=int, default=600, help="segundos por cenário (padrão 600)")
+    ap.add_argument("--repeticoes", type=int, default=1, help="rodadas de cada cenário (padrão 1)")
     a = ap.parse_args(argv)
 
     cenarios = [c.strip() for c in a.cenarios.split(",") if c.strip()]
@@ -414,7 +425,7 @@ def main(argv=None) -> int:
 
     resultados = []
     for modelo in modelos:
-        for c in cenarios:
+        for c in [c for c in cenarios for _ in range(max(1, a.repeticoes))]:
             print(f"→ {modelo or 'padrão'} · {c} ...", flush=True)
             r = rodar_cenario(c, modelo, a.timeout)
             print(f"  {'ok' if r['ok'] else 'FALHOU'}: {r['detalhe']} ({r['segundos']:.0f} s)", flush=True)

@@ -158,7 +158,9 @@ tests/                   testes (pytest), sem rede e sem chaves
 
 As chaves nunca entram no repositório, e o agente não consegue lê-las. A CI e o pre-commit rodam o
 `gitleaks`. Os planos gratuitos podem registrar seus prompts: para código confidencial, use o
-servidor do Kaggle. Detalhes: [docs/seguranca.md](docs/seguranca.md). Para relatar uma
+servidor do Kaggle: com `OPENCODE_MODEL=kaggle/...`, todas as camadas ficam nele (modo privado).
+Os comandos de terminal do agente não enxergam as chaves (plugin `ambiente-seguro`). Detalhes:
+[docs/seguranca.md](docs/seguranca.md). Para relatar uma
 vulnerabilidade: [SECURITY.md](SECURITY.md).
 
 ## Limitações conhecidas

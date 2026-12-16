@@ -130,3 +130,28 @@ def test_documentacao_cita_os_modelos_que_o_iniciar_escolhe(tmp_path):
             if arquivo == "AGENTS.md" and camada == "Títulos":
                 continue  # o AGENTS.md não lista a camada de títulos
             assert nucleo in texto, f"{arquivo} não cita o modelo da camada {camada} ({c[camada]})"
+
+
+TODAS = {
+    "OPENCODE_API_KEY": "t",
+    "NVIDIA_API_KEY": "t",
+    "CEREBRAS_API_KEY": "t",
+    "GROQ_API_KEY": "t",
+}
+
+
+def test_execucao_no_kaggle_e_modo_privado_nada_sai_para_outros_provedores(tmp_path):
+    """Quem fixa o Kaggle para código confidencial não pode vazar a conversa por outra camada."""
+    r, c = rodar(tmp_path, TODAS, {"OPENCODE_MODEL": "kaggle/qwen3.6-35b-a3b"})
+    assert r.returncode == 0, r.stderr
+    for camada in ("Advisor", "Execução", "Rápido", "Títulos", "Resumos", "Auxiliar"):
+        assert c[camada] == "kaggle/qwen3.6-35b-a3b", camada
+    assert "modo privado" in r.stdout
+
+
+def test_modo_privado_respeita_camada_definida_de_proposito(tmp_path):
+    r, c = rodar(
+        tmp_path, TODAS, {"OPENCODE_MODEL": "kaggle/qwen3.6-35b-a3b", "OPENCODE_SMALL_MODEL": "groq/openai/gpt-oss-20b"}
+    )
+    assert c["Títulos"] == "groq/openai/gpt-oss-20b"
+    assert c["Resumos"] == "kaggle/qwen3.6-35b-a3b"

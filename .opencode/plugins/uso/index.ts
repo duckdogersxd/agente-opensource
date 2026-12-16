@@ -6,12 +6,15 @@
  * status, tempo, contagem de tokens e os cabeçalhos x-ratelimit-* que o provedor devolve.
  *
  * A ferramenta `uso_resumo` (usada pelo comando /uso) mostra o resumo das últimas horas.
+ *
+ * Uma requisição que falha sem resposta HTTP (tempo esgotado, conexão recusada) não vira
+ * "requisicao", porque o hook http.response não roda; ela aparece como "retry", com o tipo do erro.
  */
 import { Plugin } from "@opencode/plugin"
 import { appendFile, mkdir, readFile, rename, stat } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
-import { cabecalhosDeLimite, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, resumir, type Registro } from "./resumo.ts"
+import { arquivosDeUso, cabecalhosDeLimite, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, resumir, type Registro } from "./resumo.ts"
 
 const ARQUIVO =
   process.env.AGENTE_USO_ARQUIVO ||
@@ -138,7 +141,9 @@ export default Plugin.define({
         async execute(input: { horas?: number }) {
           const horas = Number(input?.horas) > 0 ? Number(input.horas) : 24
           await fila
-          const texto = await readFile(ARQUIVO, "utf8").catch(() => "")
+          // Inclui o arquivo girado (.1): a janela pedida pode começar antes da rotação.
+          const partes = await Promise.all(arquivosDeUso(ARQUIVO).map((a) => readFile(a, "utf8").catch(() => "")))
+          const texto = partes.join("\n")
           return { content: resumir(lerLinhas(texto), Date.now() - horas * 3_600_000) }
         },
       })

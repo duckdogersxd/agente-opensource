@@ -60,6 +60,12 @@ def test_implementar(tmp_path):
     (tmp_path / "texto.py").write_text(SLUGIFY_CERTO.replace('.strip("-")', ""))
     assert not corrigir(tmp_path, "", estado)[0]
 
+    # os testes escritos pelo agente também precisam passar: 3 testes quebrados não valem
+    (tmp_path / "texto.py").write_text(SLUGIFY_CERTO)
+    (tmp_path / "test_texto.py").write_text("".join(f"def test_{i}():\n    assert False\n\n\n" for i in range(3)))
+    ok, detalhe = corrigir(tmp_path, "", estado)
+    assert not ok and "testes do agente falham" in detalhe
+
 
 def test_renomear(tmp_path):
     estado, corrigir = preparar(tmp_path, "renomear")
@@ -120,3 +126,13 @@ def test_prompts_citam_a_pasta():
     for nome, (_, prompt, _) in b.CENARIOS.items():
         assert "{pasta}" in prompt, nome
         assert re.search(r"[Nn]ão alter|[Tt]rabalhe só", prompt), nome
+
+
+def test_texto_final_e_a_ultima_mensagem_inteira_do_assistente():
+    evts = [
+        {"part": {"type": "text", "messageID": "m1", "text": "Vou ler o arquivo."}},
+        {"part": {"type": "tool", "messageID": "m1"}},
+        {"part": {"type": "text", "messageID": "m2", "text": "Contei os blocos."}},
+        {"part": {"type": "text", "messageID": "m2", "text": "32"}},
+    ]
+    assert b.texto_final(evts) == "Contei os blocos.\n32"

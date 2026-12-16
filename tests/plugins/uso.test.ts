@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { cabecalhosDeLimite, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, type Registro, resumir } from "../../.opencode/plugins/uso/resumo.ts"
+import { arquivosDeUso, cabecalhosDeLimite, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, type Registro, resumir } from "../../.opencode/plugins/uso/resumo.ts"
 
 const H = 3_600_000
 
@@ -114,4 +114,8 @@ test("limiteDe acha o limite de contexto na lista de modelos do OpenCode", () =>
   assert.equal(mapa.has("sem/limite"), false)
   assert.equal(mapaDeLimites([lista.data[0]]).size, 1) // também aceita a lista direta
   assert.equal(mapaDeLimites(undefined).size, 0)
+})
+
+test("arquivosDeUso lê o arquivo girado (.1) antes do atual", () => {
+  assert.deepEqual(arquivosDeUso("/x/uso.jsonl"), ["/x/uso.jsonl.1", "/x/uso.jsonl"])
 })
