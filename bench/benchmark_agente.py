@@ -28,6 +28,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
 import random
 import re
 import shutil
@@ -359,7 +360,7 @@ def rodar_cenario(nome: str, modelo: str | None, timeout: int) -> dict:
         ok, detalhe = False, f"alterou arquivos fora da pasta: {', '.join(fora)[:120]}"
     return {
         "cenario": nome,
-        "modelo": modelo or "padrão do iniciar.sh",
+        "modelo": modelo or modelo_padrao(),
         "ok": ok,
         "detalhe": detalhe + (f" ({erro})" if erro else ""),
         "segundos": round(segundos, 1),
@@ -369,6 +370,19 @@ def rodar_cenario(nome: str, modelo: str | None, timeout: int) -> dict:
         "cache": sum(p[1] for p in passos),
         "saida": sum(p[2] + p[3] for p in passos),
     }
+
+
+def modelo_padrao() -> str:
+    """O modelo de execução que o iniciar.sh escolheria (só para registrar no resultado)."""
+    r = subprocess.run(
+        [str(ROOT / "iniciar.sh")],
+        cwd=ROOT,
+        env={**os.environ, "AGENTE_SO_MOSTRAR": "1"},
+        capture_output=True,
+        text=True,
+    )
+    m = re.search(r"^Execução:\s+(\S+)", r.stdout + r.stderr, re.M)
+    return m.group(1) if m else "padrão do iniciar.sh"
 
 
 def tabela(resultados: list[dict]) -> str:

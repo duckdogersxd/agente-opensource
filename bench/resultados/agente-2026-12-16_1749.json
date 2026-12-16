@@ -1,0 +1,50 @@
+[
+  {
+    "cenario": "corrigir-bug",
+    "modelo": "cerebras/qwen-3.8-27b",
+    "ok": true,
+    "detalhe": "testes passam",
+    "segundos": 13.4,
+    "passos": 5,
+    "ferramentas": 6,
+    "entrada": 47235,
+    "cache": 32768,
+    "saida": 3326
+  },
+  {
+    "cenario": "implementar",
+    "modelo": "cerebras/qwen-3.8-27b",
+    "ok": false,
+    "detalhe": "testes ocultos falham: 1 failed, 5 passed in 0.02s",
+    "segundos": 27.9,
+    "passos": 15,
+    "ferramentas": 17,
+    "entrada": 254853,
+    "cache": 223232,
+    "saida": 12989
+  },
+  {
+    "cenario": "renomear",
+    "modelo": "cerebras/qwen-3.8-27b",
+    "ok": true,
+    "detalhe": "renomeado e testes passam",
+    "segundos": 12.2,
+    "passos": 5,
+    "ferramentas": 14,
+    "entrada": 44651,
+    "cache": 39936,
+    "saida": 1405
+  },
+  {
+    "cenario": "arquivo-grande",
+    "modelo": "cerebras/qwen-3.8-27b",
+    "ok": true,
+    "detalhe": "respondeu 32",
+    "segundos": 12.2,
+    "passos": 5,
+    "ferramentas": 4,
+    "entrada": 44935,
+    "cache": 39936,
+    "saida": 2114
+  }
+]
