@@ -12,9 +12,11 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 
-# Plugin memoria (TypeScript)
+# Node
 node_modules/
-experimental/memoria/dist/
+
+# Pastas de trabalho do benchmark de agente
+bench/.trabalho/
 
 # Arquivos locais
 *.bak

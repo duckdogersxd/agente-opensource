@@ -19,7 +19,8 @@ format: ## Formata o código Python
 	$(VENV)/bin/ruff format .
 	$(VENV)/bin/ruff check --fix .
 
-test: ## Roda os testes
+test: ## Roda os testes (Python e plugins do OpenCode; os plugins pedem Node 22.18+)
 	$(PY) -m pytest -q
+	node --test 'tests/plugins/*.test.ts'
 
 check: lint test ## Lint + testes (o mesmo que a CI)

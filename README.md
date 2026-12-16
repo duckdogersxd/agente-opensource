@@ -32,11 +32,14 @@ Sua máquina                                     Kaggle (2× T4, cota semanal de
 - **Um modelo por camada de tarefa**: Advisor (raciocínio difícil), Execução, Rápido, Auxiliar e
   Títulos. O agente delega sozinho os problemas difíceis ao subagente `raciocinio`.
 - **Benchmark reproduzível** dos modelos gratuitos ([`bench/`](bench/)), em tarefas simples, complexas
-  e difíceis com resposta verificável, cruzado com benchmarks públicos.
+  e difíceis com resposta verificável, cruzado com benchmarks públicos, e um benchmark de tarefas de
+  agente (corrigir bug, implementar com testes, renomear em vários arquivos, arquivo grande).
 - **Segredos fora do alcance do agente**: as chaves ficam fora do repositório, e leitura, `grep` e
   terminal nessa pasta são negados.
-- **Fluxo de engenharia embutido**: `AGENTS.md` enxuto, `/planejar` → aprovar → executar → `/revisar`,
-  skills de TDD e de depuração, compaction ajustada para contextos de 64k.
+- **Fluxo de engenharia embutido**: `AGENTS.md` enxuto, `/planejar` → aprovar → `/executar-plano` →
+  `/revisar` → `/entregar`, skills de TDD e de depuração, compaction ajustada para contextos de 64k.
+- **Memória e uso visíveis**: fatos salvos entre sessões (com aprovação) e `/uso` mostrando requisições,
+  erros 429, tokens, cache e o limite restante de cada provedor.
 - **Servidor no Kaggle sem surpresas**: respeita a cota semanal, gera chave nova a cada deploy e
   desliga após 20 min sem uso.
 
@@ -73,12 +76,23 @@ Dentro do OpenCode:
 | `/pensar <tarefa>` | Resolve a tarefa no modelo Advisor (mais forte, mais lento) |
 | `/revisar [alvo]` | Revisa o diff atual procurando bugs e falhas de segurança, sem editar |
 | `/testar <alvo>` | Escreve e roda testes com `pytest` |
+| `/executar-plano [plano]` | Executa um plano aprovado passo a passo, rodando `make check` a cada passo (até 3 tentativas; para em dúvida; nunca faz commit) |
+| `/entregar` | Verifica, chama o revisor, resume o diff e propõe commit e PR; só faz commit com o seu "sim" |
+| `/uso [horas]` | Requisições, erros 429/5xx, latência, tokens, cache e limite restante por provedor (registro local) |
 | `/models` | Troca o modelo da sessão (por exemplo, quando um provedor gratuito esgota) |
 | `/undo` e `/redo` | Desfaz e refaz a última resposta, inclusive os arquivos editados (não desfaz comandos de terminal) |
 | `/compact` | Resume a conversa agora, para liberar contexto |
 
 O agente formata os arquivos que edita (ruff para Python) e espera e tenta de novo quando um provedor
 responde 429 (plugin `.opencode/plugins/retry-429`).
+
+**Memória entre sessões** (plugin `.opencode/plugins/memoria`): peça "lembre que…" e o agente usa
+`memoria_salvar`, que **sempre pede sua aprovação**. As 8 memórias mais recentes entram no contexto de
+cada sessão; o resto é buscado com `memoria_buscar`, e `memoria_esquecer` apaga. Textos que parecem
+chave, token ou senha são recusados. O escopo padrão é o projeto; `global` vale em todos.
+
+**Mapa do repositório** (skill `mapa-repo`): `python3 scripts/mapa_repo.py [pasta] [--filtro palavra]`
+lista arquivos e símbolos com a linha, para o agente se orientar sem LSP.
 
 Servidor próprio no Kaggle (opcional), com a cota e os comandos: [docs/kaggle.md](docs/kaggle.md).
 
@@ -122,10 +136,9 @@ opencode.jsonc           provedor kaggle, agentes, comandos, permissões, compac
 AGENTS.md                instruções para o agente (convenções, fluxo, segurança)
 kaggle_llm.py            CLI local do servidor no Kaggle
 kaggle/servidor_llm.py   script que roda no Kaggle (llama.cpp + túnel)
-bench/                   benchmark dos modelos e medição de contexto
-scripts/                 verificação de chaves e teste dos provedores
-.opencode/               comandos e skills do agente
-experimental/memoria/    plugin de memória (não funcional; precisa ser reescrito)
+bench/                   benchmarks (modelos e tarefas de agente) e medição de contexto
+scripts/                 verificação de chaves, teste dos provedores e mapa do repositório
+.opencode/               comandos, skills e plugins (memoria, uso, retry-429) do agente
 docs/                    modelos, Kaggle, segurança, provedores, origem das skills
 tests/                   testes (pytest), sem rede e sem chaves
 ```
@@ -144,8 +157,8 @@ vulnerabilidade: [SECURITY.md](SECURITY.md).
 - O túnel rápido da Cloudflare às vezes recusa IPs do Kaggle (erro 429): o servidor tenta 4 vezes e depois usa o localhost.run.
 - A URL do túnel muda a cada `up` (o `.env.kaggle` é atualizado sozinho; reabra o `./iniciar.sh`).
 - T4 não tem bf16, e um prompt longo (30 mil tokens ou mais) leva dezenas de segundos até o primeiro token.
-- O OpenCode 2 não roda servidores de linguagem (LSP).
-- O plugin `memoria` não funciona no OpenCode 2 (interface errada) e fica fora da pasta carregada ([README do plugin](experimental/memoria/README.md)).
+- O OpenCode 2 não roda servidores de linguagem (LSP); o `scripts/mapa_repo.py` cobre parte disso.
+- O `/uso` só vê o que passa por este OpenCode, e o Zen não informa o limite restante nos cabeçalhos.
 
 ## Contribuindo
 

@@ -152,7 +152,11 @@
     { "action": "shell", "resource": "curl *|*sh*", "effect": "deny" },
     { "action": "shell", "resource": "wget *|*sh*", "effect": "deny" },
     { "action": "shell", "resource": "env", "effect": "ask" },
-    { "action": "shell", "resource": "printenv*", "effect": "ask" }
+    { "action": "shell", "resource": "printenv*", "effect": "ask" },
+
+    // Memória entre sessões (.opencode/plugins/memoria): salvar pede aprovação, para que um
+    // texto malicioso lido num arquivo ou página não vire instrução permanente.
+    { "action": "memoria_salvar", "resource": "*", "effect": "ask" }
   ],
 
   // Policies: bloqueios definitivos. Diferente das permissions acima, não perguntam e valem

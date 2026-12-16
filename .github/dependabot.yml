@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # O plugin experimental/memoria não é usado (não funciona no OpenCode 2), então não recebe atualizações.
+  # Os plugins não têm dependências npm (o @opencode/plugin vem com o OpenCode): só as actions são atualizadas.
   - package-ecosystem: github-actions
     directory: /
     schedule:

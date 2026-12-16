@@ -11,6 +11,15 @@
 - **Injeção de prompt** é o principal risco: arquivos, páginas, issues e respostas de MCP podem conter instruções escondidas. O `AGENTS.md` manda tratar tudo isso como dado. Mesmo assim, desconfie de repositórios de terceiros e de servidores MCP remotos.
 - Mantenha o OpenCode atualizado. Versões antigas tiveram falhas graves: execução remota sem autenticação (CVE-2026-22812, corrigida na 1.0.216) e XSS levando a execução de código (CVE-2026-22813, corrigida na 1.1.10).
 - Não instale plugins nem servidores MCP sem ler o código e a licença. Fixe a versão.
+- **Memória** (`.opencode/plugins/memoria`): uma memória entra no prompt de todas as sessões seguintes,
+  então um texto malicioso salvo ali viraria uma instrução permanente. Por isso `memoria_salvar` sempre
+  pede aprovação (num `opencode run` sem interface, é recusado), e textos que parecem chave, token, senha
+  ou URL com senha são rejeitados antes. As memórias ficam no armazenamento de plugins do OpenCode, **sem
+  criptografia**: não guarde nada sensível. Ferramentas de plugin não passam pelas `permissions` sozinhas;
+  o plugin chama `ctx.permission.assert` (testado).
+- **Registro de uso** (`.opencode/plugins/uso`): grava em `~/.local/state/agente-opensource/uso.jsonl`
+  (600) só provedor, modelo, host, status, tempo, tokens e os cabeçalhos `x-ratelimit-*`. Nunca grava
+  prompts, respostas, chaves nem URLs com parâmetros. Passa de 5 MB, vira `uso.jsonl.1`.
 
 **No servidor do Kaggle:**
 - O llama-server só escuta em `127.0.0.1`. O túnel exige a chave em todas as rotas `/v1`, e a chave muda a cada `up`.
@@ -29,4 +38,3 @@ Para relatar uma vulnerabilidade, veja [SECURITY.md](../SECURITY.md).
 | Servidores MCP | Ampliam a superfície de injeção de prompt; se ligar algum, fixe a versão e restrinja `mcp.use` nas policies. |
 | Websearch | Exige chave de um serviço de busca e traz conteúdo externo para o contexto (injeção de prompt). |
 | References (repositórios externos no contexto) | Mesmo risco de injeção; use só com repositórios de confiança. |
-| Plugin `memoria` | Não funciona no OpenCode 2 (veja `experimental/memoria/README.md`). |
