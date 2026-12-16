@@ -22,29 +22,42 @@ export default Plugin.define({
     const prefixo = (escopo: Escopo) => (escopo === "global" ? "global/" : `projeto-${projeto}/`)
     const memorias = new Map<string, Memoria>()
 
-    async function carregar(escopo: Escopo) {
+    async function carregar(escopo: Escopo, destino: Map<string, Memoria>) {
       let after: string | undefined
       do {
         const pagina: any = await ctx.storage.scan({ prefix: prefixo(escopo), limit: 100, ...(after ? { after } : {}) })
         for (const { value } of pagina.entries ?? []) {
           const m = value as Memoria
-          if (m?.id && typeof m.texto === "string") memorias.set(m.id, { ...m, escopo, tags: m.tags ?? [] })
+          if (m?.id && typeof m.texto === "string") destino.set(m.id, { ...m, escopo, tags: m.tags ?? [] })
         }
         after = pagina.next
       } while (after)
     }
-    try {
-      await carregar("projeto")
-      await carregar("global")
-    } catch (err) {
-      console.error(`[memoria] não consegui ler as memórias: ${err}`)
+
+    // Relê o armazenamento no máximo a cada 30 s, para ver o que outra janela do OpenCode salvou
+    // ou apagou. A leitura é local e o bloco só muda se as memórias mudarem (o cache continua valendo).
+    let lidoEm = 0
+    async function atualizar() {
+      if (Date.now() - lidoEm < 30_000) return
+      lidoEm = Date.now()
+      try {
+        const novas = new Map<string, Memoria>()
+        await carregar("projeto", novas)
+        await carregar("global", novas)
+        memorias.clear()
+        for (const [id, m] of novas) memorias.set(id, m)
+      } catch (err) {
+        console.error(`[memoria] não consegui ler as memórias: ${err}`)
+      }
     }
+    await atualizar()
 
     const doEscopo = (e: Escopo) => [...memorias.values()].filter((m) => m.escopo === e)
     const formatar = (lista: Memoria[]) =>
       lista.map((m) => `- [${m.id}${m.escopo === "global" ? ", global" : ""}] ${m.texto}`).join("\n")
 
-    await ctx.session.hook("context", (e: any) => {
+    await ctx.session.hook("context", async (e: any) => {
+      await atualizar()
       const bloco = blocoContexto([...memorias.values()])
       if (bloco && Array.isArray(e.system)) e.system.push({ type: "text", text: bloco })
     })
@@ -106,6 +119,7 @@ export default Plugin.define({
           additionalProperties: false,
         },
         async execute(input: { consulta?: string; limite?: number }) {
+          await atualizar()
           const limite = Math.min(50, Math.max(1, Number(input?.limite) || 10))
           const achadas = buscar([...memorias.values()], String(input?.consulta ?? ""), limite)
           if (!achadas.length) return { content: "Nenhuma memória encontrada." }

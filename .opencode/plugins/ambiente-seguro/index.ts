@@ -1,0 +1,25 @@
+/**
+ * ambiente-seguro: tira as chaves de API do ambiente de todo comando de terminal do agente.
+ *
+ * O ./iniciar.sh exporta as chaves para o processo do OpenCode, porque os provedores precisam
+ * delas. Sem este plugin, qualquer comando do agente (echo $NVIDIA_API_KEY, python -c
+ * "import os"...) as lê, sem pedir aprovação: as regras de shell só olham o texto do comando.
+ * Aqui, antes de cada comando rodar, as variáveis com nome de credencial (*_API_KEY, *_TOKEN,
+ * *_SECRET, *_PASSWORD...) são apagadas do ambiente dele. O OpenCode continua com as chaves.
+ *
+ * Os scripts do projeto leem as chaves do arquivo em ~/.config/agente-chaves/, então não dependem
+ * delas no ambiente.
+ */
+import { Plugin } from "@opencode/plugin"
+import { limparAmbiente } from "../../lib/segredos.ts"
+
+export default Plugin.define({
+  id: "ambiente-seguro",
+  async setup(ctx) {
+    await (ctx as any).shell.hook("create.before", (e: any) => {
+      // O hook recebe o ambiente completo do comando (testado no OpenCode 2.5.1).
+      if (!e.env) e.env = { ...process.env }
+      limparAmbiente(e.env)
+    })
+  },
+})

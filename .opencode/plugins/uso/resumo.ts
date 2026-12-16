@@ -4,7 +4,7 @@
  * Cada linha do arquivo de uso é um Registro em JSON. Nunca guardamos conteúdo de prompts,
  * respostas, URLs com parâmetros ou cabeçalhos além dos de limite de uso.
  */
-import { pareceSegredo } from "../memoria/logica.ts"
+import { pareceSegredo } from "../../lib/segredos.ts"
 
 export type Registro =
   | {
@@ -89,6 +89,11 @@ export function hostDe(url: string | undefined): string | undefined {
   } catch {
     return undefined
   }
+}
+
+/** Arquivos com registros, do mais antigo para o mais novo: o girado (.1) e o atual. */
+export function arquivosDeUso(arquivo: string): string[] {
+  return [`${arquivo}.1`, arquivo]
 }
 
 export function lerLinhas(texto: string): Registro[] {

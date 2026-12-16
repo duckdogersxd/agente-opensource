@@ -1,0 +1,14 @@
+[
+  {
+    "cenario": "implementar",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "testes ocultos passam; 5 testes escritos, todos passando",
+    "segundos": 32.7,
+    "passos": 9,
+    "ferramentas": 10,
+    "entrada": 97509,
+    "cache": 82432,
+    "saida": 4051
+  }
+]

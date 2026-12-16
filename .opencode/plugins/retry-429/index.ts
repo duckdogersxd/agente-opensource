@@ -16,7 +16,7 @@
  * provedor), então a troca de provedor continua manual. Veja docs/provedores.md.
  */
 import { Plugin } from "@opencode/plugin"
-import { decidir } from "./decisao.ts"
+import { decidir, textoDoErro } from "./decisao.ts"
 
 export default Plugin.define({
   id: "retry-429",
@@ -24,7 +24,7 @@ export default Plugin.define({
     await ctx.session.hook("retry", (event: any) => {
       const decisao = decidir({
         status: event.error?.status,
-        texto: JSON.stringify(event.error ?? {}),
+        texto: textoDoErro(event.error),
         tentativa: event.attempt,
         modelo: `${event.model?.providerID ?? "?"}/${event.model?.id ?? "?"}`,
       })

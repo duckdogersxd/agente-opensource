@@ -26,8 +26,9 @@ Responda e escreva comentários em português do Brasil.
 - `kaggle/servidor_llm.py`: modelo do script que roda no Kaggle; o marcador da linha `CONFIG` é
   substituído no deploy.
 - `bench/`: benchmark dos modelos e medição de contexto. `scripts/`: verificação de chaves e provedores.
-- `.opencode/`: comandos, skills e plugins (`memoria`, `uso`, `retry-429`). A lógica de cada plugin
-  fica num arquivo sem dependências do OpenCode, testado em `tests/plugins/` (`node --test`).
+- `.opencode/`: comandos, skills e plugins (`memoria`, `uso`, `retry-429`, `ambiente-seguro`). A lógica
+  de cada plugin fica num arquivo sem dependências do OpenCode, testado em `tests/plugins/`
+  (`node --test`); o que mais de um plugin usa fica em `.opencode/lib/` (nunca importe de outro plugin).
 - `scripts/mapa_repo.py`: mapa de arquivos e símbolos (skill `mapa-repo`).
 - `tests/`: testes com `pytest` (e `node --test` para os plugins), sem rede e sem chaves reais.
 

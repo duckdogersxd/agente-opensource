@@ -70,10 +70,14 @@ DICAS = [
         "Nada respondendo no endereço. Se for o Kaggle: python3 kaggle_llm.py status (o túnel muda a cada up).",
     ),
     ("trycloudflare", "Túnel do Kaggle: confira com python3 kaggle_llm.py status; a URL muda a cada up."),
-    (" 429", "Limite por minuto do provedor. O retry-429 espera e tenta de novo; veja /uso para o limite restante."),
+    (
+        re.compile(r"(?<![\w.])429(?![\w.])"),
+        "Limite por minuto do provedor. O retry-429 espera e tenta de novo; veja /uso para o limite restante.",
+    ),
 ]
 
 # Valores inteiros a trocar e, depois, valores que vêm depois de um prefixo (o prefixo fica).
+# Cobre os formatos de .opencode/lib/segredos.ts (os testes usam os mesmos exemplos).
 PADROES_SEGREDO = [
     re.compile(p)
     for p in (
@@ -87,6 +91,10 @@ PADROES_SEGREDO = [
         r"\bAQ\.Ab[0-9A-Za-z_-]{16,}",
         r"\bgh[pousr]_[A-Za-z0-9]{20,}",
         r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]*",
+        r"\bAKIA[0-9A-Z]{16}\b",
+        r"\bgithub_pat_[A-Za-z0-9_]{20,}",
+        r"\bxox[abprs]-[A-Za-z0-9-]{10,}",
+        r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)",
     )
 ]
 PREFIXOS_SEGREDO = [
@@ -94,7 +102,8 @@ PREFIXOS_SEGREDO = [
     for p in (
         r"(?i)(bearer )[A-Za-z0-9._~+/=-]{8,}",
         r"(?i)([?&](?:key|token|api_key|apikey)=)[^&\s\"']+",
-        r"(?i)((?:api[_-]?key|token|secret|password|senha)[\"']?[:=]\s?[\"']?)[^\s\"',}]{8,}",
+        r"(?i)((?:api[_-]?key|token|secret|password|passwd|senha)[\"']?\s*[:=]\s*[\"']?)[^\s\"',}]{8,}",
+        r"(://[^/\s:@]+:)[^/\s@]+(?=@)",  # usuário:senha@host em URL: troca só a senha
     )
 ]
 
@@ -168,7 +177,7 @@ def entradas_da_sessao(linhas, sessao: str) -> list[dict]:
 
 def dica(texto: str) -> str | None:
     for trecho, explicacao in DICAS:
-        if trecho in texto:
+        if trecho.search(texto) if isinstance(trecho, re.Pattern) else trecho in texto:
             return explicacao
     return None
 
@@ -285,7 +294,16 @@ def relatorio(horas: float, sessao: str | None, com_rede: bool) -> str:
         texto = f"{g['mensagem']} {g['causa']}"
         if (d := dica(texto)) is not None:
             dicas[d] = None
-    if not grupos and LOG_OPENCODE.exists():
+    if (
+        sessao
+        and not any(sessao in linha for linha in linhas)
+        and not any(r.get("sessao") == sessao for r in ler_uso(USO))
+    ):
+        out.append(
+            f"Nenhum registro da sessão {sessao} no log do OpenCode nem no plugin uso. Confira o id em "
+            "`opencode session list` (o log guarda só os dias recentes)."
+        )
+    elif not grupos and LOG_OPENCODE.exists():
         out.append("Nenhum erro ou aviso.")
 
     registros = ler_uso(USO)
