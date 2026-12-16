@@ -123,3 +123,12 @@ def test_resumo_do_uso_por_provedor_e_por_sessao(tmp_path):
     so_a = d.resumo_uso(registros, desde_ms=0, sessao="ses_a")
     assert len(so_a) == 1 and so_a[0].startswith("opencode")
     assert d.ler_uso(tmp_path / "nao-existe.jsonl") == []
+
+
+def test_id_de_sessao_invalido_diz_onde_achar_o_id(capsys):
+    import pytest
+
+    with pytest.raises(SystemExit):
+        d.main(["--sessao", "ses_..."])
+    erro = capsys.readouterr().err
+    assert "opencode session list" in erro

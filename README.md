@@ -120,7 +120,7 @@ Detalhes e resultados completos: [docs/modelos.md](docs/modelos.md) e [`bench/re
 ## Solução de problemas
 
 **Primeiro passo para qualquer erro:** `make diagnostico` (ou `python3 scripts/diagnosticar.py`, com
-`--sessao ses_…` para uma sessão específica). O relatório junta ambiente, modelos, chaves (só os
+`--sessao <id>` para uma sessão específica; os ids aparecem em `opencode session list`). O relatório junta ambiente, modelos, chaves (só os
 nomes), situação dos provedores, erros recentes do log do OpenCode e retries por provedor, e aponta a
 causa provável dos erros conhecidos. Chaves e a sua pasta pessoal saem redigidas, então dá para colar
 numa issue (confira antes).
