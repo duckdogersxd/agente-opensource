@@ -132,3 +132,12 @@ def test_id_de_sessao_invalido_diz_onde_achar_o_id(capsys):
         d.main(["--sessao", "ses_..."])
     erro = capsys.readouterr().err
     assert "opencode session list" in erro
+
+
+def test_resumo_do_uso_ignora_passos_e_eventos_sem_provedor():
+    regs = [
+        {"tipo": "evento", "t": 1, "sessao": "s", "nome": "session.compaction.ended"},
+        {"tipo": "passo", "t": 1, "provedor": "opencode", "entrada": 1, "saida": 1, "cacheLido": 0},
+        {"tipo": "requisicao", "t": 1, "provedor": "opencode", "status": 200},
+    ]
+    assert d.resumo_uso(regs, desde_ms=0) == ["opencode: 1 requisições, 0 com erro, 0 nova(s) tentativa(s)"]

@@ -11,7 +11,7 @@ import { Plugin } from "@opencode/plugin"
 import { appendFile, mkdir, readFile, rename, stat } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
-import { cabecalhosDeLimite, hostDe, lerLinhas, mensagemSegura, resumir, type Registro } from "./resumo.ts"
+import { cabecalhosDeLimite, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, resumir, type Registro } from "./resumo.ts"
 
 const ARQUIVO =
   process.env.AGENTE_USO_ARQUIVO ||
@@ -36,6 +36,23 @@ export default Plugin.define({
   id: "uso",
   async setup(ctx) {
     const inicio = new WeakMap<object, number>()
+
+    // Limite de contexto de cada modelo, da lista do próprio OpenCode; recarrega no máximo 1x/min.
+    let limites = new Map<string, number>()
+    let carregadoEm = 0
+    async function limiteDe(provedor?: string, modelo?: string): Promise<number | undefined> {
+      if (!provedor || !modelo) return undefined
+      const chave = `${provedor}/${modelo}`
+      if (!limites.has(chave) && Date.now() - carregadoEm > 60_000) {
+        carregadoEm = Date.now()
+        try {
+          limites = mapaDeLimites(await (ctx as any).model.list())
+        } catch (err) {
+          console.error(`[uso] não consegui listar os modelos: ${err}`)
+        }
+      }
+      return limites.get(chave)
+    }
     const modeloDoPasso = new Map<string, { agente?: string; provedor?: string; modelo?: string }>()
 
     await ctx.session.hook("http.request", (e: any) => {
@@ -80,6 +97,10 @@ export default Plugin.define({
         for await (const ev of (ctx as any).event.subscribe({ signal: controle.signal })) {
           const d = ev?.data
           if (!d) continue
+          if (/compact/i.test(ev.type ?? "")) {
+            gravar({ tipo: "evento", t: Date.now(), sessao: d.sessionID, nome: ev.type })
+            continue
+          }
           if (ev.type === "session.step.started" && d.assistantMessageID) {
             modeloDoPasso.set(d.assistantMessageID, { agente: d.agent, provedor: d.model?.providerID, modelo: d.model?.id })
           } else if (ev.type === "session.step.ended" && d.tokens) {
@@ -94,6 +115,7 @@ export default Plugin.define({
               saida: d.tokens.output ?? 0,
               raciocinio: d.tokens.reasoning ?? 0,
               cacheLido: d.tokens.cache?.read ?? 0,
+              limite: await limiteDe(m.provedor, m.modelo),
             })
           }
         }

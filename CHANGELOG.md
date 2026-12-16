@@ -34,6 +34,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- `scripts/acompanhar.py` (`make acompanhar`): acompanha ao vivo, ou mostra a linha do tempo de uma
+  sessão, com o contexto em relação ao limite do modelo, o cache e as marcas de resumo começado e
+  aplicado, troca de modelo, cache perdido, retry, erro e limite de requisições quase no fim.
+  `docs/contexto.md` explica o fluxo.
+- O plugin `uso` grava o limite de contexto do modelo em cada passo e os eventos de compactação do servidor.
 - `scripts/diagnosticar.py` (`make diagnostico`): relatório sem segredos com ambiente, modelos, chaves,
   situação dos provedores, erros recentes do log do OpenCode, retries por provedor e a causa provável
   dos erros conhecidos; `--sessao` foca numa sessão. O modelo de issue de bug pede essa saída.

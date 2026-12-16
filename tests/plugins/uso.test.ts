@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { cabecalhosDeLimite, hostDe, lerLinhas, mensagemSegura, type Registro, resumir } from "../../.opencode/plugins/uso/resumo.ts"
+import { cabecalhosDeLimite, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, type Registro, resumir } from "../../.opencode/plugins/uso/resumo.ts"
 
 const H = 3_600_000
 
@@ -88,4 +88,30 @@ test("resumir lista os erros mais frequentes, com a mensagem", () => {
   assert.match(r, /- 2× opencode\/deepseek-v4.1-flash-free 503: Account authentication is unavailable/)
   assert.match(r, /- 1× opencode\/deepseek-v4.1-flash-free 429/)
   assert.ok(r.indexOf("2×") < r.indexOf("1×"))
+})
+
+test("resumir ignora eventos do servidor (não viram provedor '?')", () => {
+  const regs: Registro[] = [
+    { tipo: "evento", t: 10, sessao: "s", nome: "session.compaction.ended" },
+    { tipo: "requisicao", t: 10, status: 200, provedor: "g", modelo: "m" },
+  ]
+  const r = resumir(regs, 0, H)
+  assert.doesNotMatch(r, /\?\/\?/)
+  assert.match(r, /\| g\/m \| 1 \|/)
+})
+
+test("limiteDe acha o limite de contexto na lista de modelos do OpenCode", () => {
+  const lista = {
+    data: [
+      { providerID: "opencode", modelID: "deepseek-v4.1-flash-free", id: "deepseek-v4.1-flash-free", limit: { context: 200000 } },
+      { providerID: "nvidia", id: "nvidia/nemotron-x", limit: { context: 1048576 } },
+      { providerID: "sem", id: "limite" },
+    ],
+  }
+  const mapa = mapaDeLimites(lista)
+  assert.equal(mapa.get("opencode/deepseek-v4.1-flash-free"), 200000)
+  assert.equal(mapa.get("nvidia/nvidia/nemotron-x"), 1048576)
+  assert.equal(mapa.has("sem/limite"), false)
+  assert.equal(mapaDeLimites([lista.data[0]]).size, 1) // também aceita a lista direta
+  assert.equal(mapaDeLimites(undefined).size, 0)
 })

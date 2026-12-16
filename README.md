@@ -91,6 +91,10 @@ responde 429 (plugin `.opencode/plugins/retry-429`).
 cada sessão; o resto é buscado com `memoria_buscar`, e `memoria_esquecer` apaga. Textos que parecem
 chave, token ou senha são recusados. O escopo padrão é o projeto; `global` vale em todos.
 
+**Acompanhar ao vivo** (`make acompanhar`, num segundo terminal): cada passo do agente com o modelo, o
+contexto em relação ao limite e o cache, e os momentos em que o resumo da conversa entra, o modelo muda,
+o cache se perde ou um limite estoura. O fluxo completo está em [docs/contexto.md](docs/contexto.md).
+
 **Mapa do repositório** (skill `mapa-repo`): `python3 scripts/mapa_repo.py [pasta] [--filtro palavra]`
 lista arquivos e símbolos com a linha, para o agente se orientar sem LSP.
 
@@ -146,7 +150,7 @@ kaggle/servidor_llm.py   script que roda no Kaggle (llama.cpp + túnel)
 bench/                   benchmarks (modelos e tarefas de agente) e medição de contexto
 scripts/                 verificação de chaves, teste dos provedores e mapa do repositório
 .opencode/               comandos, skills e plugins (memoria, uso, retry-429) do agente
-docs/                    modelos, Kaggle, segurança, provedores, origem das skills
+docs/                    modelos, contexto e resumos, Kaggle, segurança, provedores, origem das skills
 tests/                   testes (pytest), sem rede e sem chaves
 ```
 
