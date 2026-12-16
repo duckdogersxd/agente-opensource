@@ -72,7 +72,7 @@ Isso é o escopo; recursos extras não são. Escolha a primeira opção que reso
 | Execução | `OPENCODE_MODEL` | `build`, `testador` | Zen `deepseek-v4.1-flash-free` |
 | Rápido | `OPENCODE_FAST_MODEL` | `rapido` | Cerebras `qwen-3.8-27b` |
 | Auxiliar | `OPENCODE_AUX_MODEL` | `explore` | Kaggle (se no ar) ou o rápido |
-| Resumos | `OPENCODE_COMPACTION_MODEL` | compactação | NVIDIA `nemotron-3.5-super-vl` (contexto de 1M) |
+| Resumos | `OPENCODE_COMPACTION_MODEL` | compactação | o mesmo da Execução (Zen `deepseek-v4.1-flash-free`) |
 
 - Faça você mesmo o trabalho normal de código.
 - Delegue ao `raciocinio` problemas difíceis (algoritmo, lógica com muitas condições, bug sutil,

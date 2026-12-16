@@ -41,9 +41,14 @@
           "limit": { "context": 65536, "output": 8192 }
         }
       }
-    }
+    },
     // Os provedores com chave gratuita (nvidia, groq, openrouter, opencode, cerebras, google,
     // zai) já estão no catálogo do OpenCode: basta a chave em ~/.config/agente-chaves/.env.
+    // Por padrão o OpenCode espera até 15 minutos por um pedaço da resposta: se o provedor gratuito
+    // trava no meio (já aconteceu num resumo na NVIDIA), a tela fica parada. Com 90 s ele desiste e
+    // tenta de novo. 90 s cobrem o primeiro token de um prompt de ~140 mil tokens (~20 s na NVIDIA).
+    "nvidia": { "settings": { "chunkTimeout": 90000 } },
+    "opencode": { "settings": { "chunkTimeout": 90000 } }
   },
 
   // Formata os arquivos depois de cada edição do agente (ruff para Python, shfmt para shell se

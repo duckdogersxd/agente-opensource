@@ -74,10 +74,9 @@ if [ -n "${CEREBRAS_API_KEY:-}" ]; then
 elif [ "${EXEC:-}" = "opencode/deepseek-v4.1-flash-free" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   FAST="nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"; SMALL="$FAST"
 fi
-# Compactação: resume a conversa inteira (até ~120 mil tokens com o DeepSeek), então precisa de um
-# modelo com contexto grande. O Super-VL da NVIDIA (1 milhão de tokens) poupa o Zen; a Cerebras não
-# serve aqui (131 mil tokens).
-if [ -n "${NVIDIA_API_KEY:-}" ]; then COMPACTION="nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"; fi
+# Compactação: o próprio modelo de execução resume a conversa (padrão de OPENCODE_COMPACTION_MODEL
+# abaixo). O corte em 60% sempre cabe no contexto dele, ele reaproveita o cache da conversa e, com
+# 140 mil tokens, o DeepSeek resumiu em 7,5 s contra 23 s da NVIDIA (que já travou no meio de um resumo).
 # Títulos: o Groq gpt-oss-20b (~600 tok/s) é ideal para prompts pequenos, se houver chave.
 if [ -n "${GROQ_API_KEY:-}" ]; then SMALL="groq/openai/gpt-oss-20b"; fi
 

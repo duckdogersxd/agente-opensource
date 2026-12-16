@@ -10,7 +10,7 @@ importantes:
   AVISO            o contexto passou de ~60% do limite: o resumo vai entrar em breve
   TROCA DE MODELO  a sessão passou a usar outro modelo (/models): o cache recomeça do zero
   ALERTA           passo grande quase sem cache (o provedor descartou o cache): passo caro
-  RETRY / ERRO     o provedor recusou (429, 503...) e o motivo
+  RETRY / ERRO     o provedor recusou (429, 503...) e o motivo, ou o resumo falhou
   LIMITE           restam menos de 10% das requisições do período no provedor
 
 Lê o registro do plugin `uso` (~/.local/state/agente-opensource/uso.jsonl). Não mostra prompts
@@ -82,8 +82,20 @@ class Narrador:
         if tipo == "passo":
             return self._passo(r, st, prefixo, modelo)
         if tipo == "evento":
+            nome = r.get("nome") or ""
+            if nome.endswith(".delta"):
+                return []  # pedaços do texto do resumo (versões antigas do plugin uso gravavam)
             st["resumo_recente"] = True
-            return [f"{prefixo} RESUMO evento do servidor: {r.get('nome')}"]
+            if nome.endswith(".started"):
+                st["resumo_inicio"] = r["t"]
+            elif nome.endswith((".failed", ".interrupted")):
+                inicio = st.pop("resumo_inicio", None)
+                duracao = f" depois de {round((r['t'] - inicio) / 1000)} s" if inicio else ""
+                return [
+                    f"{prefixo} ERRO o resumo falhou ou foi interrompido{duracao} "
+                    "(o contexto continua cheio; veja docs/contexto.md)"
+                ]
+            return [f"{prefixo} RESUMO evento do servidor: {nome}"]
         if tipo == "retry":
             motivo = r.get("mensagem") or r.get("erro") or "sem mensagem"
             nova = max(1, int(r.get("tentativa") or 2) - 1)

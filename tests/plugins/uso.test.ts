@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { arquivosDeUso, cabecalhosDeLimite, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, type Registro, resumir } from "../../.opencode/plugins/uso/resumo.ts"
+import { arquivosDeUso, cabecalhosDeLimite, eventoDeCompactacao, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, type Registro, resumir } from "../../.opencode/plugins/uso/resumo.ts"
 
 const H = 3_600_000
 
@@ -118,4 +118,14 @@ test("limiteDe acha o limite de contexto na lista de modelos do OpenCode", () =>
 
 test("arquivosDeUso lê o arquivo girado (.1) antes do atual", () => {
   assert.deepEqual(arquivosDeUso("/x/uso.jsonl"), ["/x/uso.jsonl.1", "/x/uso.jsonl"])
+})
+
+test("eventoDeCompactacao grava início, fim e falha, mas não cada pedaço do resumo", () => {
+  for (const tipo of ["session.compaction.started", "session.compaction.ended", "session.compaction.failed"]) {
+    assert.equal(eventoDeCompactacao(tipo), true, tipo)
+  }
+  // o resumo chega em dezenas de deltas: gravar cada um encheria o registro e o acompanhar
+  assert.equal(eventoDeCompactacao("session.compaction.delta"), false)
+  assert.equal(eventoDeCompactacao("session.step.ended"), false)
+  assert.equal(eventoDeCompactacao(undefined), false)
 })

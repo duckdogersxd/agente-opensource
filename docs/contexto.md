@@ -16,14 +16,16 @@ cache. Os momentos importantes aparecem marcados (`RESUMO`, `AVISO`, `TROCA DE M
 
 ## Quando o contexto enche: o resumo (compactação)
 
-O modelo principal **não muda** quando o contexto enche. Quem entra é um segundo modelo, que resume a
-conversa.
+O modelo principal **não muda** quando o contexto enche. O OpenCode pede um resumo da conversa ao modelo
+de resumo (`OPENCODE_COMPACTION_MODEL`, por padrão o mesmo da execução).
 
 1. A cada passo, o modelo recebe a conversa inteira. Quase tudo costuma vir do cache, e isso deixa
    cada passo barato.
 2. Com o contexto em uns 45% do limite, o OpenCode manda a conversa para o modelo de resumo
-   (`OPENCODE_COMPACTION_MODEL`: o Super-VL da NVIDIA, com 1 milhão de tokens). O resumo roda **em
-   segundo plano**, e o agente continua trabalhando enquanto isso.
+   (o DeepSeek leva ~10 s para 120 mil tokens). O resumo roda **em segundo plano**, e o agente
+   continua trabalhando enquanto isso. Se a conversa já passou do corte (por exemplo, ao retomar uma
+   sessão antiga depois de baixar o corte), o resumo é feito antes do próximo passo, e a tela mostra
+   "compactando" enquanto isso.
 3. Quando o contexto chega a `100% - compaction.buffer` do limite (60% com o `buffer: "40%"` do
    `opencode.jsonc`, ou seja, 120 mil tokens no DeepSeek de 200 mil), o histórico é trocado pelo resumo
    e pelos ~8 mil tokens mais recentes (`keep.tokens`). O exemplo abaixo é de quando o corte era 75%.
@@ -31,7 +33,12 @@ conversa.
 5. Se o provedor recusar um pedido por ser grande demais, o OpenCode resume e tenta de novo. O log
    registra isso como "provider rejected the request as too long; compacting".
 
-Exemplo real (16/12/2026, `scripts/acompanhar.py --historico`):
+6. Se o resumo travar (o provedor para de mandar a resposta), o OpenCode desiste depois de 90 s sem
+   dados (`chunkTimeout` em `opencode.jsonc`; o padrão dele é 15 min) e tenta de novo. O `acompanhar`
+   mostra `ERRO o resumo falhou ou foi interrompido depois de N s`. Se insistir, use `/compact` ou troque
+   de modelo com `/models`.
+
+Exemplo real (16/12/2026, `scripts/acompanhar.py --historico`, quando o resumo ainda ia para a NVIDIA):
 
 ```
 18:12:25 RESUMO começou (nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b)
