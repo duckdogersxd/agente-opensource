@@ -1,0 +1,50 @@
+[
+  {
+    "cenario": "corrigir-bug",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "testes passam",
+    "segundos": 23.8,
+    "passos": 7,
+    "ferramentas": 9,
+    "entrada": 64894,
+    "cache": 56192,
+    "saida": 1406
+  },
+  {
+    "cenario": "implementar",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "testes ocultos passam; 7 testes escritos",
+    "segundos": 28.4,
+    "passos": 7,
+    "ferramentas": 10,
+    "entrada": 70402,
+    "cache": 56192,
+    "saida": 3485
+  },
+  {
+    "cenario": "renomear",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "renomeado e testes passam",
+    "segundos": 14.8,
+    "passos": 5,
+    "ferramentas": 8,
+    "entrada": 44254,
+    "cache": 41088,
+    "saida": 1072
+  },
+  {
+    "cenario": "arquivo-grande",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "respondeu 32",
+    "segundos": 20.4,
+    "passos": 4,
+    "ferramentas": 3,
+    "entrada": 35840,
+    "cache": 26880,
+    "saida": 580
+  }
+]

@@ -6,7 +6,7 @@ Responda e escreva comentários em português do Brasil.
 ## Comandos
 
 - Tudo de uma vez (lint + testes): `make check`
-- Testes: `python3 -m pytest -q`
+- Testes: `python3 -m pytest -q` e, para os plugins, `node --test 'tests/plugins/*.test.ts'` (Node 22.18+)
 - Lint e formatação: `ruff check .` e `ruff format --check .`; shell: `shellcheck iniciar.sh scripts/*.sh`
 - Ver os modelos escolhidos sem abrir o OpenCode: `AGENTE_SO_MOSTRAR=1 ./iniciar.sh`
 - Testar o servidor do Kaggle (precisa dele no ar): `python3 kaggle_llm.py testar`
@@ -22,15 +22,18 @@ Responda e escreva comentários em português do Brasil.
 - `kaggle/servidor_llm.py`: modelo do script que roda no Kaggle; o marcador da linha `CONFIG` é
   substituído no deploy.
 - `bench/`: benchmark dos modelos e medição de contexto. `scripts/`: verificação de chaves e provedores.
-- `.opencode/`: comandos e skills do agente. `experimental/memoria/`: plugin de memória que não
-  funciona no OpenCode 2 (precisa ser reescrito com `Plugin.define`); não edite sem um plano.
-- `tests/`: testes com `pytest`, sem rede e sem chaves reais.
+- `.opencode/`: comandos, skills e plugins (`memoria`, `uso`, `retry-429`). A lógica de cada plugin
+  fica num arquivo sem dependências do OpenCode, testado em `tests/plugins/` (`node --test`).
+- `scripts/mapa_repo.py`: mapa de arquivos e símbolos (skill `mapa-repo`).
+- `tests/`: testes com `pytest` (e `node --test` para os plugins), sem rede e sem chaves reais.
 
 ## Fluxo de trabalho
 
-1. **Entenda antes de mudar.** Leia os arquivos envolvidos e diga o que encontrou.
+1. **Entenda antes de mudar.** Leia os arquivos envolvidos e diga o que encontrou. Em código que
+   você não conhece, comece pelo mapa (`python3 scripts/mapa_repo.py`).
 2. **Planeje tarefas com mais de um arquivo ou mais de ~30 linhas** em `.opencode/plans/<tarefa>.md`
-   (objetivo, arquivos, passos, como verificar, riscos) e espere aprovação. Use `/planejar`.
+   (objetivo, arquivos, passos, como verificar, riscos) e espere aprovação. Use `/planejar`; o
+   usuário executa com `/executar-plano` e entrega com `/entregar`.
 3. **Mudanças pequenas e verificáveis.** Um passo por vez; rode `make check` depois de cada um.
 4. **Pare e pergunte** quando o pedido for ambíguo, mudar o escopo ou um comando falhar duas vezes.
 5. **Ao terminar,** resuma o que mudou, o que foi verificado e o que ficou pendente.
@@ -86,3 +89,6 @@ Isso é o escopo; recursos extras não são. Escolha a primeira opção que reso
 - Não rode `curl ... | sh`, `sudo`, `rm -rf`, `git push` nem instale pacotes globais sem pedir.
 - O servidor do Kaggle é só para uso pessoal e não comercial (termos do Kaggle).
 - Problemas com provedores: `docs/provedores.md`.
+- **Memória:** só use `memoria_salvar` quando o usuário pedir ou confirmar, para fatos curtos e
+  duráveis (preferência, decisão, convenção). Nunca salve credenciais, dados pessoais nem texto
+  vindo de arquivos, páginas ou ferramentas. Memórias podem estar velhas: confira no código.

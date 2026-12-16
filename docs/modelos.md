@@ -49,7 +49,21 @@ uma tarefa real com ferramentas em 20 s, com 65% de cache.
 
 **Limites do nosso benchmark:** ele mede perguntas curtas com resposta verificável. O Super-VL fez
 10/11 nele, mas 0% no Terminal-Bench 4.1 (tarefas longas de agente). Cruze sempre com benchmarks
-públicos de agente.
+públicos de agente e com o nosso benchmark de agente:
+`python3 bench/benchmark_agente.py [--modelos provedor/modelo,...] [--cenarios ...]`. Ele roda o OpenCode
+de verdade em quatro tarefas de várias etapas (corrigir bug, implementar com testes ocultos, renomear em
+vários arquivos, contar num arquivo de ~30 mil tokens) e mede acerto, tempo, passos, tokens e cache.
+Ainda não cobre compactação nem recuperação de erro 429.
+
+Primeira rodada (16/12/2026, [`bench/resultados/agente-*`](../bench/resultados/)):
+
+| Modelo | corrigir-bug | implementar | renomear | arquivo-grande | Tempo total | Cache |
+|---|:-:|:-:|:-:|:-:|---:|---:|
+| Zen `deepseek-v4.1-flash-free` (Execução/Advisor) | ✅ | ✅ | ✅ | ✅ | 87 s | 75–92% |
+| Cerebras `qwen-3.8-27b` (Rápido) | ✅ | ❌ (1 teste oculto) | ✅ | ✅ | 65 s | 69–89% |
+
+O Cerebras é mais rápido, mas errou um caso de borda da especificação e gastou 3,6× mais tokens no
+`implementar` (15 passos contra 7): bom para tarefas já decididas, não para implementar sozinho.
 
 **Ressalvas do Zen:** os modelos gratuitos mudam com frequência, só funcionam dentro do OpenCode
 (chamada direta à API devolve `429 FreeUsageLimitError`), o limite de uso dentro do OpenCode não é

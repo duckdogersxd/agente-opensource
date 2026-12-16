@@ -81,3 +81,33 @@ def test_policies_bloqueiam_segredos_de_forma_definitiva(config):
 
 def test_formatador_ligado(config):
     assert config["formatter"] is True
+
+
+def test_salvar_memoria_pede_aprovacao(config):
+    # A última regra que combina vale: nenhuma regra posterior pode liberar memoria_salvar.
+    regras = [r for r in config["permissions"] if r["action"] in ("memoria_salvar", "*")]
+    assert regras and regras[-1] == {"action": "memoria_salvar", "resource": "*", "effect": "ask"}
+    # O plugin faz a pergunta ele mesmo (ferramentas de plugin não passam pelas permissions sozinhas).
+    plugin = (ROOT / ".opencode/plugins/memoria/index.ts").read_text()
+    assert 'action: "memoria_salvar"' in plugin and "ctx.permission.assert" in plugin
+
+
+def test_comandos_tem_descricao_e_agente_existente(config):
+    agentes = set(config["agents"]) | {"build", "plan"}
+    for arquivo in sorted((ROOT / ".opencode/commands").glob("*.md")):
+        texto = arquivo.read_text()
+        assert texto.startswith("---\n"), arquivo.name
+        cabecalho = texto.split("---\n")[1]
+        assert "description:" in cabecalho, arquivo.name
+        agente = next(
+            (linha.split(":", 1)[1].strip() for linha in cabecalho.splitlines() if linha.startswith("agent:")), None
+        )
+        assert agente in agentes, (arquivo.name, agente)
+
+
+def test_entregar_e_executar_plano_nunca_publicam_sozinhos():
+    entregar = (ROOT / ".opencode/commands/entregar.md").read_text()
+    executar = (ROOT / ".opencode/commands/executar-plano.md").read_text()
+    assert '"sim" explícito' in entregar and "nunca faça push para `main`" in entregar
+    assert "**Nunca** faça commit, push" in executar
+    assert "Até 3 tentativas por passo" in executar

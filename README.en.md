@@ -19,11 +19,16 @@ parts:
 - **One model per task layer**: Advisor (hard reasoning), Execution, Fast, Auxiliary and Titles. The
   main agent delegates hard problems to the `raciocinio` (reasoning) subagent on its own.
 - **Reproducible benchmark** of the free models ([`bench/`](bench/)) on simple, complex and hard tasks
-  with checkable answers, cross-checked with public benchmarks.
+  with checkable answers, cross-checked with public benchmarks, plus an agent-task benchmark
+  (`bench/benchmark_agente.py`: fix a bug, implement with tests, multi-file rename, large file).
 - **Secrets out of the agent's reach**: API keys live outside the repository, and reading, `grep` and
   shell access to that folder are denied.
-- **Engineering workflow built in**: a short `AGENTS.md`, `/planejar` (plan) → approve → execute →
-  `/revisar` (review), TDD and debugging skills, compaction tuned for 64k contexts.
+- **Engineering workflow built in**: a short `AGENTS.md`, `/planejar` (plan) → approve →
+  `/executar-plano` (run the plan, checking each step) → `/revisar` (review) → `/entregar` (verify,
+  review and propose the commit), TDD and debugging skills, compaction tuned for 64k contexts.
+- **Memory and usage you can see**: facts saved across sessions (each save needs your approval), `/uso`
+  showing requests, 429 errors, tokens, cache and each provider's remaining limit, and a repository
+  map (`scripts/mapa_repo.py`) to make up for the missing LSP.
 - **Kaggle server without surprises**: respects the weekly GPU quota, creates a new key per deploy and
   shuts down after 20 idle minutes.
 

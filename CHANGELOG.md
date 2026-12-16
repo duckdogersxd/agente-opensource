@@ -25,14 +25,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 
-- Plugin `memoria` movido para `experimental/`: o OpenCode 2 tentava carregá-lo em toda sessão
-  (a pasta `.opencode/plugins/` é carregada automaticamente) e falhava, porque ele não usa
-  `Plugin.define` do `@opencode/plugin`.
 - Lista de modelos do benchmark enviava IDs com o prefixo do provedor (`nvidia/nvidia/...`), que as
   APIs recusam; adicionado teste.
 
 ### Adicionado
 
+- Plugin `memoria` reescrito com `Plugin.define`: ferramentas `memoria_salvar` (sempre pede aprovação),
+  `memoria_buscar` e `memoria_esquecer`; as 8 memórias mais recentes entram no contexto; recusa textos
+  que parecem credenciais. Substitui o protótipo de `experimental/memoria`, que foi removido.
+- Plugin `uso` e comando `/uso`: registro local de requisições, erros 429/5xx, latência, tokens, cache e
+  limite restante por provedor, sem prompts nem chaves.
+- Comandos `/executar-plano` (executa um plano aprovado verificando cada passo, com limite de tentativas)
+  e `/entregar` (verificação, revisão, resumo do diff e proposta de commit e PR, com aprovação).
+- Benchmark de tarefas de agente (`bench/benchmark_agente.py`) e mapa do repositório
+  (`scripts/mapa_repo.py`, skill `mapa-repo`).
+- Testes dos plugins com `node --test` (Node 22) no `make check` e na CI.
 - Formatador automático (ruff) nos arquivos editados pelo agente.
 - Plugin `retry-429`: espera e tenta de novo em erros 429 e 5xx; não insiste quando a cota do Zen acaba.
 - README: comandos nativos `/undo`, `/redo` e `/compact` e seção "Solução de problemas".
