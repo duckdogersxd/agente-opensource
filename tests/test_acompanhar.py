@@ -76,6 +76,20 @@ def test_evento_de_compactacao_do_servidor_tambem_marca_o_resumo():
     assert linhas == ["18:13:41 ses_a RESUMO evento do servidor: session.compaction.ended"]
 
 
+def test_resumo_que_falhou_aparece_como_erro_com_a_duracao():
+    linhas = narrar(
+        [
+            {"tipo": "evento", "t": t("20:33:17"), "sessao": "ses_a", "nome": "session.compaction.started"},
+            {"tipo": "evento", "t": t("20:33:20"), "sessao": "ses_a", "nome": "session.compaction.delta"},
+            {"tipo": "evento", "t": t("20:36:40"), "sessao": "ses_a", "nome": "session.compaction.failed"},
+        ]
+    )
+    assert linhas[-1] == (
+        "20:36:40 ses_a ERRO o resumo falhou ou foi interrompido depois de 203 s "
+        "(o contexto continua cheio; veja docs/contexto.md)"
+    )
+
+
 def test_alerta_de_cache_perdido_num_contexto_grande():
     linhas = narrar([passo("18:12:41", 124_124, 113_024), passo("18:13:28", 136_419, 1_024)])
     assert any("ALERTA cache 1% com 136k de contexto" in linha for linha in linhas)

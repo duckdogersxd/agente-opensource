@@ -28,10 +28,13 @@ OpenCode Zen, NVIDIA, OpenRouter, Cerebras, Google, Z.AI e Groq.
 | Rápido | Cerebras `qwen-3.8-27b` (com chave da Cerebras), senão NVIDIA `nemotron-3.5-lightning-30b-a3b` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` | `rapido` |
 | Auxiliar | Kaggle (se no ar) ou o rápido | idem | `explore` |
 | Títulos | Groq `gpt-oss-20b` (se houver chave) | idem | títulos de sessão |
-| Resumos | NVIDIA `nemotron-3.5-super-vl-120b-a12b` (contexto de 1M) | idem | compactação da conversa |
+| Resumos | o mesmo da Execução | `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` | compactação da conversa |
 
-A compactação envia a conversa inteira (até ~120 mil tokens com o DeepSeek), por isso usa um modelo de
-contexto grande. A Cerebras (131 mil tokens) não serve para isso, só para tarefas curtas.
+A compactação envia a conversa inteira (até ~120 mil tokens com o DeepSeek, pelo corte em 60%), e isso
+sempre cabe no contexto do próprio modelo de execução. Resumir com ele é mais rápido e aproveita o cache
+da conversa: com 140 mil tokens, o DeepSeek resumiu em 7,5 s e o Super-VL da NVIDIA em 23 s (16/12/2026).
+Antes o resumo ia para a NVIDIA, e uma vez a resposta parou no meio: a tela ficou em "compactando" por
+mais de 3 minutos. Para usar outro modelo, defina `OPENCODE_COMPACTION_MODEL`.
 
 ### Por que o DeepSeek V4.1 Flash (Zen)
 

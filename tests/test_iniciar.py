@@ -108,12 +108,16 @@ def test_cerebras_assume_rapido_e_auxiliar(tmp_path):
     assert c["Rápido"] == c["Auxiliar"] == "cerebras/qwen-3.8-27b"
 
 
-def test_resumos_vao_para_modelo_de_contexto_grande(tmp_path):
-    _, c = rodar(tmp_path, {"OPENCODE_API_KEY": "t", "NVIDIA_API_KEY": "t", "CEREBRAS_API_KEY": "t"})
-    # a Cerebras (131 mil tokens) não comporta o resumo de uma conversa longa do DeepSeek (200 mil)
-    assert c["Resumos"] == "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"
-    _, so_zen = rodar(tmp_path, {"OPENCODE_API_KEY": "t"})
-    assert so_zen["Resumos"] == so_zen["Execução"]
+def test_resumos_usam_o_modelo_da_conversa(tmp_path):
+    # o mesmo modelo resume 3x mais rápido que a NVIDIA (7,5 s contra 23 s com 140 mil tokens)
+    # e reaproveita o cache do prefixo da conversa; o corte em 60% sempre cabe no contexto dele
+    for chaves in (
+        {"OPENCODE_API_KEY": "t", "NVIDIA_API_KEY": "t", "CEREBRAS_API_KEY": "t"},
+        {"OPENCODE_API_KEY": "t"},
+        {"NVIDIA_API_KEY": "t"},
+    ):
+        _, c = rodar(tmp_path, chaves)
+        assert c["Resumos"] == c["Execução"], chaves
 
 
 def test_documentacao_cita_os_modelos_que_o_iniciar_escolhe(tmp_path):

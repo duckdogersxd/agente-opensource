@@ -114,7 +114,7 @@ python3 kaggle_llm.py status    # estado e saúde da URL
 | Rápido | Cerebras `qwen-3.8-27b` | `rapido` | 3/3 · 3/4 · 4/4 no benchmark, ~950 tok/s, ~216 milhões de tokens/dia grátis |
 | Auxiliar | Kaggle `qwen3.6-35b-a3b` ou o rápido | `explore` | privado, não gasta cota de API |
 | Títulos | Groq `gpt-oss-20b` | títulos de sessão | ~600 tok/s em prompts pequenos |
-| Resumos | NVIDIA `nemotron-3.5-super-vl` | compactação da conversa | 1 milhão de tokens de contexto; poupa o Zen |
+| Resumos | o mesmo da Execução (Zen `deepseek-v4.1-flash-free`) | compactação da conversa | resume 140 mil tokens em 7,5 s (NVIDIA: 23 s) e reaproveita o cache |
 
 Sem chave do Zen, a NVIDIA assume: Super-VL na Execução e Step-5 no Advisor. Os modelos gratuitos do Zen
 mudam com frequência e só funcionam dentro do OpenCode. Para um Advisor mais forte e bem mais lento,

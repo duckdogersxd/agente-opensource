@@ -14,7 +14,7 @@ import { Plugin } from "@opencode/plugin"
 import { appendFile, mkdir, readFile, rename, stat } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
-import { arquivosDeUso, cabecalhosDeLimite, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, resumir, type Registro } from "./resumo.ts"
+import { arquivosDeUso, cabecalhosDeLimite, eventoDeCompactacao, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, resumir, type Registro } from "./resumo.ts"
 
 const ARQUIVO =
   process.env.AGENTE_USO_ARQUIVO ||
@@ -100,7 +100,7 @@ export default Plugin.define({
         for await (const ev of (ctx as any).event.subscribe({ signal: controle.signal })) {
           const d = ev?.data
           if (!d) continue
-          if (/compact/i.test(ev.type ?? "")) {
+          if (eventoDeCompactacao(ev.type)) {
             gravar({ tipo: "evento", t: Date.now(), sessao: d.sessionID, nome: ev.type })
             continue
           }

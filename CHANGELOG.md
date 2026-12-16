@@ -6,6 +6,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+
+- Sessão parada em "compactando": o resumo ia para a NVIDIA, que às vezes para de mandar a resposta no
+  meio, e o OpenCode esperava até 15 minutos. Agora o resumo usa o próprio modelo de execução (3x mais
+  rápido e com cache), NVIDIA e Zen desistem depois de 90 s sem dados e tentam de novo, e o
+  `acompanhar` mostra quando um resumo falha.
+
 ### Segurança
 
 - Plugin `ambiente-seguro`: os comandos de terminal do agente não herdam mais as chaves de API. Antes,

@@ -56,7 +56,7 @@ Optional Kaggle server: `python3 kaggle_llm.py up` (see [docs/kaggle.md](docs/ka
 | Fast | Cerebras `qwen-3.8-27b` | `rapido` | 3/3 · 3/4 · 4/4, ~950 tok/s |
 | Auxiliary | Kaggle `qwen3.6-35b-a3b` or the fast model | `explore` | 3/3 · 3/4 · 2/4 |
 | Titles | Groq `gpt-oss-20b` | session titles | — |
-| Summaries | NVIDIA `nemotron-3.5-super-vl` | conversation compaction | 1M-token context |
+| Summaries | same as Execution (Zen `deepseek-v4.1-flash-free`) | conversation compaction | summarizes 140k tokens in 7.5 s (NVIDIA: 23 s) |
 
 Without a Zen key, NVIDIA takes over (Super-VL for execution, Step-5 as advisor). Zen free models
 change often and only work inside OpenCode.

@@ -62,6 +62,12 @@ export function cabecalhosDeLimite(headers: Iterable<[string, string]>): Record<
 }
 
 /** Mensagem de erro que pode ir para o disco: até 160 caracteres e nunca algo que pareça credencial. */
+/** Eventos do servidor sobre o resumo que valem um registro: início, fim e falha. Os deltas (o texto do
+ * resumo chegando aos pedaços) ficam de fora: são dezenas por resumo. */
+export function eventoDeCompactacao(tipo: string | undefined): boolean {
+  return /compact/i.test(tipo ?? "") && !/\.delta$/i.test(tipo ?? "")
+}
+
 export function mensagemSegura(m: string | undefined): string | undefined {
   const t = (m ?? "").replace(/\s+/g, " ").trim()
   if (!t) return undefined
