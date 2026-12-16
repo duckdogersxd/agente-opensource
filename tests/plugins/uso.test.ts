@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { cabecalhosDeLimite, hostDe, lerLinhas, type Registro, resumir } from "../../.opencode/plugins/uso/resumo.ts"
+import { cabecalhosDeLimite, hostDe, lerLinhas, mensagemSegura, type Registro, resumir } from "../../.opencode/plugins/uso/resumo.ts"
 
 const H = 3_600_000
 
@@ -65,4 +65,27 @@ test("resumir usa o limite mais recente", () => {
     { tipo: "requisicao", t: 1, status: 200, provedor: "g", modelo: "m", limites: { "x-ratelimit-remaining-requests": "9" } },
   ]
   assert.match(resumir(regs, 0, H), /remaining-requests=5/)
+})
+
+test("mensagemSegura corta mensagens longas e omite as que parecem credenciais", () => {
+  assert.equal(mensagemSegura("Account authentication is unavailable"), "Account authentication is unavailable")
+  assert.equal(mensagemSegura("x".repeat(500))!.length, 160)
+  assert.equal(mensagemSegura("invalid key " + "sk-" + "a".repeat(30)), "[omitida: parecia conter uma credencial]")
+  assert.equal(mensagemSegura(undefined), undefined)
+  assert.equal(mensagemSegura("  "), undefined)
+})
+
+test("resumir lista os erros mais frequentes, com a mensagem", () => {
+  const base = { provedor: "opencode", modelo: "deepseek-v4.1-flash-free" }
+  const msg = "Account authentication is unavailable"
+  const regs: Registro[] = [
+    { tipo: "retry", t: 10, tentativa: 2, status: 503, mensagem: msg, ...base },
+    { tipo: "retry", t: 20, tentativa: 3, status: 503, mensagem: msg, ...base },
+    { tipo: "retry", t: 30, tentativa: 2, status: 429, ...base },
+  ]
+  const r = resumir(regs, 0, H)
+  assert.match(r, /Erros mais frequentes/)
+  assert.match(r, /- 2× opencode\/deepseek-v4.1-flash-free 503: Account authentication is unavailable/)
+  assert.match(r, /- 1× opencode\/deepseek-v4.1-flash-free 429/)
+  assert.ok(r.indexOf("2×") < r.indexOf("1×"))
 })

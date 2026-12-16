@@ -119,8 +119,15 @@ Detalhes e resultados completos: [docs/modelos.md](docs/modelos.md) e [`bench/re
 
 ## Solução de problemas
 
+**Primeiro passo para qualquer erro:** `make diagnostico` (ou `python3 scripts/diagnosticar.py`, com
+`--sessao ses_…` para uma sessão específica). O relatório junta ambiente, modelos, chaves (só os
+nomes), situação dos provedores, erros recentes do log do OpenCode e retries por provedor, e aponta a
+causa provável dos erros conhecidos. Chaves e a sua pasta pessoal saem redigidas, então dá para colar
+numa issue (confira antes).
+
 | Sintoma | O que fazer |
 |---|---|
+| `Account authentication is unavailable` (503, OpenCode Zen) | Instabilidade do serviço de contas do Zen, não da sua chave. O `retry-429` espera até ~4 min; se continuar, `/models` e troque para a Cerebras ou a NVIDIA. |
 | `429` ou "rate limit" | O plugin `retry-429` espera e tenta de novo sozinho (até ~4 min). Se persistir, use `/models` e troque de provedor. |
 | `FreeUsageLimitError` (OpenCode Zen) | A cota gratuita do Zen acabou por enquanto: `/models` e escolha um modelo da NVIDIA ou da Cerebras. |
 | "Model unavailable" / modelo sumiu | Os modelos gratuitos mudam: confira com `opencode models` e atualize o `iniciar.sh` (veja [CONTRIBUTING.md](CONTRIBUTING.md)). |

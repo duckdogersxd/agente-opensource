@@ -25,11 +25,20 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 
+- `retry-429` pulava a primeira espera (o OpenCode chama o hook com `attempt = 2` na primeira nova
+  tentativa): o 429 começava em 30 s e o 5xx tentava só 2 vezes. Agora segue 15/30/60/120 s e 5/10/20 s.
+- O erro `503 Account authentication is unavailable` (instabilidade do serviço de contas do Zen) agora
+  espera até ~4 min antes de desistir, e todo retry explica o motivo e o que fazer.
 - Lista de modelos do benchmark enviava IDs com o prefixo do provedor (`nvidia/nvidia/...`), que as
   APIs recusam; adicionado teste.
 
 ### Adicionado
 
+- `scripts/diagnosticar.py` (`make diagnostico`): relatório sem segredos com ambiente, modelos, chaves,
+  situação dos provedores, erros recentes do log do OpenCode, retries por provedor e a causa provável
+  dos erros conhecidos; `--sessao` foca numa sessão. O modelo de issue de bug pede essa saída.
+- O plugin `uso` grava a mensagem de erro de cada retry (cortada e sem credenciais), e o `/uso` lista
+  os erros mais frequentes.
 - Plugin `memoria` reescrito com `Plugin.define`: ferramentas `memoria_salvar` (sempre pede aprovação),
   `memoria_buscar` e `memoria_esquecer`; as 8 memórias mais recentes entram no contexto; recusa textos
   que parecem credenciais. Substitui o protótipo de `experimental/memoria`, que foi removido.

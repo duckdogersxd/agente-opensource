@@ -1,7 +1,7 @@
 VENV ?= .venv
 PY := $(VENV)/bin/python
 
-.PHONY: help venv lint format test check
+.PHONY: help venv lint format test check diagnostico
 
 help: ## Mostra os comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -24,3 +24,6 @@ test: ## Roda os testes (Python e plugins do OpenCode; os plugins pedem Node 22.
 	node --test 'tests/plugins/*.test.ts'
 
 check: lint test ## Lint + testes (o mesmo que a CI)
+
+diagnostico: ## Relatório para investigar erros (sem segredos; SESSAO=ses_... para uma sessão)
+	python3 scripts/diagnosticar.py $(if $(SESSAO),--sessao $(SESSAO))
