@@ -2,6 +2,9 @@
 
 ## Status: concluído
 
+> **Histórico.** Registro do que foi feito na época; modelos, provedores e comportamento mudaram
+> depois. A fonte de verdade é o código (`iniciar.sh`, `opencode.jsonc`) e a pasta `docs/`.
+
 ## O que foi feito
 
 ### 1. `kaggle_llm.py` (CLI local)

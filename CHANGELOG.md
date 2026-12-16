@@ -8,6 +8,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Corrigido
 
+- O `./iniciar.sh` confere os modelos escolhidos no catálogo do OpenCode (com as chaves do ambiente)
+  e, se algum sumiu, diz qual e em que camada, em vez de abrir com um modelo inexistente. A consulta
+  roda em paralelo com o teste do Kaggle; `AGENTE_SEM_VALIDAR=1` pula.
+- Os planos antigos em `.opencode/plans/` estão marcados como histórico; o de orquestração prometia um
+  fallback automático entre provedores que não existe.
+- README e `docs/seguranca.md`: o modo privado não isola a rede, e a limitação de LSP ficou mais precisa.
 - Sessão parada em "compactando": o resumo ia para a NVIDIA, que às vezes para de mandar a resposta no
   meio, e o OpenCode esperava até 15 minutos. Agora o resumo usa o próprio modelo de execução (3x mais
   rápido e com cache), NVIDIA e Zen desistem depois de 90 s sem dados e tentam de novo, e o
