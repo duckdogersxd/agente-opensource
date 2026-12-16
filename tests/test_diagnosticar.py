@@ -4,6 +4,7 @@ import json
 from datetime import datetime, timezone
 
 import diagnosticar as d
+import pytest
 
 # Valores montados em partes para o gitleaks não confundir o teste com um vazamento.
 CHAVE_OR = "sk-" + "or-v1-" + "a" * 40
@@ -141,3 +142,49 @@ def test_resumo_do_uso_ignora_passos_e_eventos_sem_provedor():
         {"tipo": "requisicao", "t": 1, "provedor": "opencode", "status": 200},
     ]
     assert d.resumo_uso(regs, desde_ms=0) == ["opencode: 1 requisições, 0 com erro, 0 nova(s) tentativa(s)"]
+
+
+# Os mesmos formatos que .opencode/lib/segredos.ts reconhece (tests/plugins/segredos.test.ts e
+# memoria.test.ts); montados em partes para o gitleaks e o detect-private-key não reclamarem.
+EXEMPLOS_DE_SEGREDO = [
+    "sk-" + "or-v1-" + "a" * 40,
+    "nvapi-" + "B" * 30,
+    "gsk_" + "c" * 30,
+    "csk-" + "d" * 30,
+    "oc_sk" + "e" * 20,
+    "kgl_" + "f" * 20,
+    "AIza" + "g" * 35,
+    "AQ.Ab" + "h" * 20,
+    "AKIA" + "ABCDEFGHIJKLMNOP",
+    "ghp_" + "i" * 36,
+    "github_pat_" + "j" * 30,
+    "xoxb-" + "1234567890-abc",
+    "eyJ" + "k" * 12 + "." + "l" * 12 + "." + "m" * 12,
+    "-----BEGIN OPENSSH " + "PRIVATE KEY-----",
+    "API_KEY=" + "n" * 20,
+    "postgres://usuario:" + "segredo123@db.local/app",
+]
+
+
+@pytest.mark.parametrize("segredo", EXEMPLOS_DE_SEGREDO)
+def test_redigir_cobre_os_mesmos_formatos_da_biblioteca_dos_plugins(segredo):
+    texto = f"erro: {segredo} fim"
+    redigido = d.redigir(texto, home="")
+    assert "[REDIGIDO]" in redigido, segredo
+    assert segredo not in redigido
+
+
+def test_dica_do_429_so_casa_com_o_codigo_isolado():
+    assert d.dica("2× 429: rate limit") is not None
+    assert d.dica("erro 429 em groq") is not None
+    assert d.dica("ses_ab1429cd travou") is None
+    assert d.dica("processo 14290 encerrado") is None
+
+
+def test_sessao_sem_registro_avisa_em_vez_de_sair_vazio(monkeypatch, tmp_path):
+    monkeypatch.setattr(d, "LOG_OPENCODE", tmp_path / "opencode.log")
+    monkeypatch.setattr(d, "USO", tmp_path / "uso.jsonl")
+    (tmp_path / "opencode.log").write_text('timestamp=2026-12-16T20:00:00Z level=ERROR run=r message="x"\n')
+    monkeypatch.setattr(d, "_rodar", lambda *a, **k: "")
+    texto = d.relatorio(24, "ses_naoexiste", com_rede=False)
+    assert "Nenhum registro da sessão ses_naoexiste" in texto

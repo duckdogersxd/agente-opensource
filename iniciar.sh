@@ -88,12 +88,19 @@ if [ -z "${EXEC:-}" ] && [ -z "$OPENCODE_MODEL" ]; then
 fi
 
 export OPENCODE_MODEL="${OPENCODE_MODEL:-$EXEC}"
+# Modo privado: com a Execução no Kaggle (código confidencial), nenhuma outra camada manda a conversa
+# para fora. Só vale para as camadas que você não definiu de propósito.
+PRIVADO=0
+case "$OPENCODE_MODEL" in kaggle/*)
+  PRIVADO=1; ADVISOR="$OPENCODE_MODEL"; FAST="$OPENCODE_MODEL"; SMALL="$OPENCODE_MODEL"; COMPACTION="$OPENCODE_MODEL" ;;
+esac
 export OPENCODE_STRONG_MODEL="${OPENCODE_STRONG_MODEL:-${ADVISOR:-$OPENCODE_MODEL}}"
 export OPENCODE_FAST_MODEL="${OPENCODE_FAST_MODEL:-${FAST:-$OPENCODE_MODEL}}"
 export OPENCODE_SMALL_MODEL="${OPENCODE_SMALL_MODEL:-${SMALL:-$OPENCODE_FAST_MODEL}}"
 export OPENCODE_COMPACTION_MODEL="${OPENCODE_COMPACTION_MODEL:-${COMPACTION:-$OPENCODE_MODEL}}"
 # Auxiliar (explore): Kaggle quando no ar (privado, não gasta cota de API); senão, o rápido.
-if [ "$KAGGLE_OK" = 1 ]; then AUX_DEFAULT="$KAGGLE_MODEL"; else AUX_DEFAULT="$OPENCODE_FAST_MODEL"; fi
+if [ "$PRIVADO" = 1 ]; then AUX_DEFAULT="$OPENCODE_MODEL"
+elif [ "$KAGGLE_OK" = 1 ]; then AUX_DEFAULT="$KAGGLE_MODEL"; else AUX_DEFAULT="$OPENCODE_FAST_MODEL"; fi
 export OPENCODE_AUX_MODEL="${OPENCODE_AUX_MODEL:-$AUX_DEFAULT}"
 
 echo "Advisor:   $OPENCODE_STRONG_MODEL"
@@ -102,6 +109,7 @@ echo "Rápido:    $OPENCODE_FAST_MODEL"
 echo "Títulos:   $OPENCODE_SMALL_MODEL"
 echo "Resumos:   $OPENCODE_COMPACTION_MODEL"
 echo "Auxiliar:  $OPENCODE_AUX_MODEL $( [ "$KAGGLE_OK" = 1 ] && echo '(Kaggle no ar)' || echo '(Kaggle fora do ar)')"
+[ "$PRIVADO" = 1 ] && echo "(modo privado: Execução no Kaggle, as outras camadas também, salvo as que você definiu)"
 [ -n "${AGENTE_SO_MOSTRAR:-}" ] && exit 0
 
 # --standalone: servidor privado desta execução, que herda as chaves deste ambiente

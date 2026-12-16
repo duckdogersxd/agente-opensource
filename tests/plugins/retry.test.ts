@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { decidir } from "../../.opencode/plugins/retry-429/decisao.ts"
+import { decidir, textoDoErro } from "../../.opencode/plugins/retry-429/decisao.ts"
 
 const zen = "opencode/deepseek-v4.1-flash-free"
 
@@ -48,4 +48,11 @@ test("tentativa inicial ou ausente conta como a primeira espera", () => {
 test("outros erros ficam com a decisão padrão do OpenCode", () => {
   assert.equal(decidir({ status: 400, texto: "bad request", tentativa: 2, modelo: zen }), undefined)
   assert.equal(decidir({ status: undefined, texto: "timeout", tentativa: 2, modelo: zen }), undefined)
+})
+
+test("textoDoErro não quebra com erro circular", () => {
+  const erro: any = { status: 503, message: "Account authentication is unavailable" }
+  erro.self = erro
+  assert.match(textoDoErro(erro), /Account authentication is unavailable/)
+  assert.equal(textoDoErro(undefined), "{}")
 })

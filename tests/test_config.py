@@ -72,6 +72,13 @@ def test_policies_bloqueiam_segredos_de_forma_definitiva(config):
         "read:*/.ssh/*",
         "read:*/.kaggle/*",
         "shell:curl *|*sh*",
+        "shell:*.aws/*",
+        "shell:env",
+        "shell:printenv*",
+        "read:*/.config/opencode/*",
+        "edit:*/.config/opencode/*",
+        "read:*/.local/share/opencode/*",
+        "edit:*/.local/share/opencode/*",
     ]:
         assert pol.get(recurso) == "deny", recurso
     assert pol["read:*.env.example"] == "allow"

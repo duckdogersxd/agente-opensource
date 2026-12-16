@@ -59,8 +59,13 @@ Primeira rodada (16/12/2026, [`bench/resultados/agente-*`](../bench/resultados/)
 
 | Modelo | corrigir-bug | implementar | renomear | arquivo-grande | Tempo total | Cache |
 |---|:-:|:-:|:-:|:-:|---:|---:|
-| Zen `deepseek-v4.1-flash-free` (Execução/Advisor) | ✅ | ✅ | ✅ | ✅ | 87 s | 75–92% |
+| Zen `deepseek-v4.1-flash-free` (Execução/Advisor) | ✅ | 2 de 3* | ✅ | ✅ | 87 s | 75–92% |
 | Cerebras `qwen-3.8-27b` (Rápido) | ✅ | ❌ (1 teste oculto) | ✅ | ✅ | 65 s | 69–89% |
+
+\* A primeira rodada do DeepSeek deu ✅, mas o corretor ainda não rodava os testes escritos pelo
+agente. Com o corretor corrigido, foram 2 acertos em 3 rodadas; a falha é o mesmo caso de borda que
+a Cerebras errou (cortar exatamente no limite quando o próximo caractere é um hífen). Os modelos
+variam de uma rodada para outra: use `--repeticoes 3` antes de tirar conclusões.
 
 O Cerebras é mais rápido, mas errou um caso de borda da especificação e gastou 3,6× mais tokens no
 `implementar` (15 passos contra 7): bom para tarefas já decididas, não para implementar sozinho.

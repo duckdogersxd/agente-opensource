@@ -1,6 +1,9 @@
 /**
  * Lógica pura do plugin `memoria` (sem dependências do OpenCode, testada em tests/plugins/).
  */
+import { pareceSegredo } from "../../lib/segredos.ts"
+
+export { pareceSegredo }
 
 export type Escopo = "projeto" | "global"
 
@@ -16,31 +19,6 @@ export const LIMITE_TEXTO = 500
 export const LIMITE_POR_ESCOPO = 200
 export const ITENS_NO_CONTEXTO = 8
 export const CARACTERES_NO_CONTEXTO = 1500
-
-// Formatos conhecidos de chaves e tokens. A memória fica em disco sem criptografia e é
-// enviada ao modelo em toda sessão, então nada parecido com credencial pode entrar.
-const PADROES_SEGREDO: RegExp[] = [
-  /\bsk-[A-Za-z0-9_-]{16,}/, // OpenAI, OpenRouter, DeepSeek...
-  /\bnvapi-[A-Za-z0-9_-]{16,}/, // NVIDIA
-  /\bgsk_[A-Za-z0-9]{16,}/, // Groq
-  /\bcsk-[A-Za-z0-9]{16,}/, // Cerebras
-  /\boc_sk[A-Za-z0-9_-]{8,}/, // OpenCode
-  /\bkgl[a-z]*_[A-Za-z0-9]{16,}/i, // Kaggle
-  /\bAIza[0-9A-Za-z_-]{30,}/, // Google
-  /\bAQ\.Ab[0-9A-Za-z_-]{16,}/, // Google (OAuth)
-  /\bAKIA[0-9A-Z]{16}\b/, // AWS
-  /\bgh[pousr]_[A-Za-z0-9]{20,}/, // GitHub
-  /\bgithub_pat_[A-Za-z0-9_]{20,}/,
-  /\bxox[abprs]-[A-Za-z0-9-]{10,}/, // Slack
-  /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\./, // JWT
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  /\b(api[_-]?key|secret|token|senha|password|passwd)\s*[:=]\s*\S{8,}/i,
-  /:\/\/[^/\s:@]+:[^/\s@]+@/, // usuário:senha@host em URL
-]
-
-export function pareceSegredo(texto: string): boolean {
-  return PADROES_SEGREDO.some((p) => p.test(texto))
-}
 
 /** Motivo para recusar a gravação, ou undefined se a memória pode ser salva. */
 export function motivoRecusa(texto: string, quantasNoEscopo: number): string | undefined {

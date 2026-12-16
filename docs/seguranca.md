@@ -4,6 +4,16 @@
 - **Policies** (`opencode.jsonc`) bloqueiam de forma definitiva a pasta de chaves, arquivos `.env`, `~/.ssh`,
   `~/.aws`, `~/.kaggle` e `curl … | sh`: não perguntam e valem mesmo depois de uma aprovação "Allow always"
   ou do modo `--auto` (testado). As permissions cobrem o resto e podem ser afrouxadas pelo usuário.
+- **Chaves fora do terminal do agente:** o `iniciar.sh` exporta as chaves para o processo do OpenCode,
+  porque os provedores precisam delas, e todo comando de terminal herdaria esse ambiente. As regras de
+  shell só olham o texto do comando, e `echo $NVIDIA_API_KEY` ou `python -c "import os"` passariam
+  sem pedir nada (testado). O plugin `ambiente-seguro` apaga as variáveis com nome de credencial
+  (`*_API_KEY`, `*_TOKEN`, `*_SECRET`, `*_PASSWORD`…) do ambiente de cada comando antes de ele rodar
+  (testado: o comando vê comprimento 0, e o OpenCode segue funcionando). As policies também negam `env`
+  e `printenv`, como camada a mais.
+- **Modo privado:** com `OPENCODE_MODEL=kaggle/...`, todas as camadas (Advisor, Rápido, Títulos, Resumos
+  e Auxiliar) ficam no Kaggle, salvo as que você definir de propósito. Antes, a compactação mandava a
+  conversa inteira para a NVIDIA mesmo com a Execução no Kaggle.
 - **As chaves ficam fora do projeto**, em `~/.config/agente-chaves/` (700/600). O agente tem leitura, edição, `grep` e terminal negados nessa pasta (testado), além de `~/.kaggle`, `~/.ssh`, `~/.aws` e da configuração do OpenCode. Se um `.env` antigo aparecer na pasta do projeto, o `iniciar.sh` o move para lá.
 - Fora da pasta do projeto, o agente pergunta antes de ler ou escrever. O OpenCode 2 permite isso por padrão.
 - `git push`, `rm -rf`, `sudo`, instalações globais, `pip install`, `env` e `printenv` pedem confirmação; `curl … | sh` é bloqueado.

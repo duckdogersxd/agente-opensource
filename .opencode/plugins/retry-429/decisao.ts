@@ -25,6 +25,16 @@ function agendar(esperas: number[], tentativa: number, motivo: string, desistir:
   return { retry: true, delay: esperas[i], aviso: `${motivo}; nova tentativa ${i + 1}/${esperas.length} em ${esperas[i] / 1000} s` }
 }
 
+/** O erro em JSON para procurar mensagens conhecidas; nunca lança (erro circular, BigInt...). */
+export function textoDoErro(erro: unknown): string {
+  try {
+    return JSON.stringify(erro ?? {})
+  } catch {
+    const e = erro as { message?: unknown; type?: unknown } | undefined
+    return `${String(e?.type ?? "")} ${String(e?.message ?? "")}`
+  }
+}
+
 /** Decisão de retry, ou undefined para deixar o OpenCode decidir (erros que não são de limite nem do servidor). */
 export function decidir(f: Falha): Decisao | undefined {
   if (f.texto.includes("FreeUsageLimitError")) {

@@ -180,6 +180,16 @@
     { "action": "tool.use", "resource": "read:*/.kaggle/*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*.ssh/*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:*.kaggle/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:*.aws/*", "effect": "deny" },
+    // Configuração e dados do OpenCode (o auth.json com as credenciais fica em ~/.local/share/opencode).
+    { "action": "tool.use", "resource": "read:*/.config/opencode/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*/.config/opencode/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "read:*/.local/share/opencode/*", "effect": "deny" },
+    { "action": "tool.use", "resource": "edit:*/.local/share/opencode/*", "effect": "deny" },
+    // Leitores diretos do ambiente. A barreira principal é o plugin ambiente-seguro, que tira as
+    // chaves do ambiente de todo comando; isto é uma camada a mais.
+    { "action": "tool.use", "resource": "shell:env", "effect": "deny" },
+    { "action": "tool.use", "resource": "shell:printenv*", "effect": "deny" },
     // Baixar e executar script direto da internet.
     { "action": "tool.use", "resource": "shell:curl *|*sh*", "effect": "deny" },
     { "action": "tool.use", "resource": "shell:wget *|*sh*", "effect": "deny" }
