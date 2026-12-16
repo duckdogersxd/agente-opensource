@@ -14,7 +14,7 @@ Prepare a entrega das mudanças atuais. $ARGUMENTS
    gravidade alta, pare e mostre-o antes de seguir.
 4. **Conferências rápidas**, mostrando o resultado:
    - nenhum arquivo `.env`, chave, token ou senha no diff (procure padrões como `sk-`, `nvapi-`,
-     `gsk_`, `API_KEY=`, `BEGIN PRIVATE KEY`), e nenhum arquivo grande ou gerado sem querer;
+     `gsk_`, `API_KEY=` ou cabeçalhos de chave privada `-----BEGIN …`), e nenhum arquivo grande ou gerado sem querer;
    - mudança visível ao usuário registrada no `CHANGELOG.md` (seção "Não lançado"), se o projeto
      tiver um;
    - documentação atualizada se a mudança alterar comandos, configuração ou comportamento.

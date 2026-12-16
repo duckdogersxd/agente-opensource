@@ -29,7 +29,7 @@ test("recusa credenciais conhecidas", () => {
     "csk-" + "d".repeat(30),
     "AKIA" + "ABCDEFGHIJKLMNOP",
     "ghp_" + "e".repeat(36),
-    "-----BEGIN OPENSSH PRIVATE KEY-----",
+    "-----BEGIN OPENSSH " + "PRIVATE KEY-----",
     "API_KEY=" + "f".repeat(20),
     "senha: " + "hunter2hunter2",
     "postgres://usuario:" + "segredo123@db.local/app",

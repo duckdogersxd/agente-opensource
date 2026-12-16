@@ -422,7 +422,7 @@ def main(argv=None) -> int:
 
     RESULTADOS.mkdir(exist_ok=True)
     nome = "agente-" + datetime.datetime.now().strftime("%Y-%m-%d_%H%M")
-    (RESULTADOS / f"{nome}.json").write_text(json.dumps(resultados, ensure_ascii=False, indent=2))
+    (RESULTADOS / f"{nome}.json").write_text(json.dumps(resultados, ensure_ascii=False, indent=2) + "\n")
     (RESULTADOS / f"{nome}.md").write_text(f"# Benchmark de agente ({nome[7:]})\n\n{tabela(resultados)}\n")
     print("\n" + tabela(resultados) + f"\n\nGravado em bench/resultados/{nome}.md")
     return 0

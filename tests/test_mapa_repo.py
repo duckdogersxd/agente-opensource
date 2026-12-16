@@ -50,7 +50,7 @@ def test_ts_shell_go(tmp_path):
 def test_nunca_le_segredos_nem_pastas_ignoradas(tmp_path):
     escrever(tmp_path, ".env", "API_KEY=segredo\n")
     escrever(tmp_path, "config/.env.local", "X=1\n")
-    escrever(tmp_path, "chave.pem", "-----BEGIN PRIVATE KEY-----\n")
+    escrever(tmp_path, "chave.pem", "-----BEGIN " + "PRIVATE KEY-----\n")
     escrever(tmp_path, "node_modules/lib/index.js", "function vazar() {}\n")
     escrever(tmp_path, "ok.py", "def ok():\n    pass\n")
     saida = m.mapa(tmp_path)
