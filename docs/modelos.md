@@ -30,7 +30,7 @@ OpenCode Zen, NVIDIA, OpenRouter, Cerebras, Google, Z.AI e Groq.
 | Títulos | Groq `gpt-oss-20b` (se houver chave) | idem | títulos de sessão |
 | Resumos | NVIDIA `nemotron-3.5-super-vl-120b-a12b` (contexto de 1M) | idem | compactação da conversa |
 
-A compactação envia a conversa inteira (até ~150 mil tokens com o DeepSeek), por isso usa um modelo de
+A compactação envia a conversa inteira (até ~120 mil tokens com o DeepSeek), por isso usa um modelo de
 contexto grande. A Cerebras (131 mil tokens) não serve para isso, só para tarefas curtas.
 
 ### Por que o DeepSeek V4.1 Flash (Zen)

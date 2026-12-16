@@ -82,7 +82,17 @@ Isso é o escopo; recursos extras não são. Escolha a primeira opção que reso
 
 ## Economia de contexto
 
-- Localize antes de ler: use `grep`/`glob` e leia só os trechos necessários.
+Cada passo reenvia a conversa inteira ao modelo (dezenas de milhares de tokens): menos passos e
+contexto menor valem mais do que qualquer outra economia.
+
+- **Junte numa mesma resposta todas as chamadas de ferramenta independentes** (ler vários arquivos,
+  várias buscas, um `git status` e um `git diff`). Só faça em passos separados o que depende do
+  resultado anterior.
+- **Buscas amplas ou perguntas sobre partes diferentes do código:** dispare vários subagentes `explore`
+  na mesma resposta. Eles rodam em paralelo, num modelo rápido e com contexto próprio, e só o
+  relatório volta para esta conversa.
+- Localize antes de ler: use `grep`/`glob` e leia só os trechos necessários (com início e limite de
+  linhas em arquivos grandes).
 - Não rode comandos com saída enorme sem filtrar (`| tail`, `| head`, `> /dev/null`).
 
 ## Segurança (obrigatório)

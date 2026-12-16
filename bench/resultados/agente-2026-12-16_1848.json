@@ -1,0 +1,98 @@
+[
+  {
+    "cenario": "corrigir-bug",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "testes passam",
+    "segundos": 21.1,
+    "passos": 5,
+    "ferramentas": 6,
+    "entrada": 46083,
+    "cache": 36992,
+    "saida": 908
+  },
+  {
+    "cenario": "corrigir-bug",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "testes passam",
+    "segundos": 16.8,
+    "passos": 4,
+    "ferramentas": 6,
+    "entrada": 35610,
+    "cache": 29696,
+    "saida": 886
+  },
+  {
+    "cenario": "implementar",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "testes ocultos passam; 5 testes escritos, todos passando",
+    "segundos": 33.5,
+    "passos": 5,
+    "ferramentas": 7,
+    "entrada": 44952,
+    "cache": 35712,
+    "saida": 1681
+  },
+  {
+    "cenario": "implementar",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "testes ocultos passam; 7 testes escritos, todos passando",
+    "segundos": 38.7,
+    "passos": 10,
+    "ferramentas": 11,
+    "entrada": 110013,
+    "cache": 93952,
+    "saida": 3880
+  },
+  {
+    "cenario": "renomear",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "renomeado e testes passam",
+    "segundos": 15.2,
+    "passos": 5,
+    "ferramentas": 9,
+    "entrada": 45927,
+    "cache": 36736,
+    "saida": 1120
+  },
+  {
+    "cenario": "renomear",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "renomeado e testes passam",
+    "segundos": 23.2,
+    "passos": 6,
+    "ferramentas": 10,
+    "entrada": 54709,
+    "cache": 45952,
+    "saida": 1115
+  },
+  {
+    "cenario": "arquivo-grande",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "respondeu 32",
+    "segundos": 15.4,
+    "passos": 5,
+    "ferramentas": 4,
+    "entrada": 45688,
+    "cache": 44032,
+    "saida": 1061
+  },
+  {
+    "cenario": "arquivo-grande",
+    "modelo": "opencode/deepseek-v4.1-flash-free",
+    "ok": true,
+    "detalhe": "respondeu 32",
+    "segundos": 13.7,
+    "passos": 3,
+    "ferramentas": 2,
+    "entrada": 26298,
+    "cache": 11392,
+    "saida": 457
+  }
+]

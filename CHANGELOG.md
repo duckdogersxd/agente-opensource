@@ -25,6 +25,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Alterado
 
+- Compactação com corte em 60% do contexto (`buffer: "40%"`, antes 25%): −16% de volume enviado e +3% de
+  tokens sem cache na simulação com sessões reais (`bench/simular_compactacao.py`, novo).
+- `AGENTS.md`: juntar chamadas de ferramenta independentes numa resposta e disparar vários `explore` em
+  paralelo para buscas amplas (testado: os subagentes rodam ao mesmo tempo na 2.5.1).
+
 - Cerebras `qwen-3.8-27b` nos níveis Rápido e Auxiliar; compactação no Nemotron 3.5 Super-VL (contexto
   de 1 milhão de tokens), poupando o limite do Zen.
 
