@@ -24,9 +24,9 @@ conversa.
 2. Com o contexto em uns 45% do limite, o OpenCode manda a conversa para o modelo de resumo
    (`OPENCODE_COMPACTION_MODEL`: o Super-VL da NVIDIA, com 1 milhão de tokens). O resumo roda **em
    segundo plano**, e o agente continua trabalhando enquanto isso.
-3. Quando o contexto chega a `100% - compaction.buffer` do limite (75% com o `buffer: "25%"` do
-   `opencode.jsonc`, ou seja, 150 mil tokens no DeepSeek de 200 mil), o histórico é trocado pelo resumo
-   e pelos ~8 mil tokens mais recentes (`keep.tokens`).
+3. Quando o contexto chega a `100% - compaction.buffer` do limite (60% com o `buffer: "40%"` do
+   `opencode.jsonc`, ou seja, 120 mil tokens no DeepSeek de 200 mil), o histórico é trocado pelo resumo
+   e pelos ~8 mil tokens mais recentes (`keep.tokens`). O exemplo abaixo é de quando o corte era 75%.
 4. Como o começo da conversa mudou, **o cache recomeça do zero**, e os passos seguintes refazem o cache.
 5. Se o provedor recusar um pedido por ser grande demais, o OpenCode resume e tenta de novo. O log
    registra isso como "provider rejected the request as too long; compacting".
@@ -57,3 +57,26 @@ inteiros. Esse tipo de passo só aparece quando se acompanha passo a passo.
    - **o limite muda**: na Cerebras (131 mil tokens), o resumo entra por volta dos 98 mil.
 
 Para investigar um erro depois: `make diagnostico SESSAO=<id>` (veja [provedores.md](provedores.md)).
+
+## Como economizar (medido)
+
+- **Ponto de corte do resumo.** `python3 bench/simular_compactacao.py` repete o crescimento real das suas
+  sessões e mostra o custo de cada corte. Com os dados de 16/12/2026 (mediana de 3,4 mil tokens por
+  passo, sessão simulada de 300 passos):
+
+  | Corte (`buffer`) | Resumos | Contexto médio | Enviado | Sem cache |
+  |---|---:|---:|---:|---:|
+  | 85% (15%, padrão do OpenCode) | 8 | 98k | +11% | −2% |
+  | 75% (25%, o valor antigo) | 10 | 88k | referência | referência |
+  | **60% (40%, o atual)** | 13 | 74k | **−16%** | +3% |
+  | 50% (50%) | 16 | 61k | −31% | +6% |
+
+  Abaixo de 60%, o ganho continua, mas os resumos ficam frequentes, e cada um perde detalhe.
+- **Subagentes em paralelo.** Vários `explore` na mesma resposta rodam ao mesmo tempo, na Cerebras e com
+  contexto próprio (testado: dois começaram no mesmo segundo, com 4 a 7 mil tokens cada, e o contexto
+  principal ficou em ~9 mil). O `AGENTS.md` manda o agente usar isso em buscas amplas.
+- **Juntar ferramentas na mesma resposta.** Está no `AGENTS.md`, mas no benchmark de agente (tarefas de 3
+  a 10 passos) não mudou nada mensurável: 44 passos antes e 43 depois, em 8 rodadas. O efeito, se houver,
+  aparece em sessões longas; confira com `make acompanhar`.
+- **Antes de uma pausa longa,** rode `/compact`. O cache do provedor expira, e a primeira mensagem depois da
+  pausa paga o contexto inteiro (85 mil tokens sem cache numa retomada observada).

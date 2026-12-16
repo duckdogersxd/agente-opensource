@@ -50,10 +50,12 @@
   // estiver instalado). O ./iniciar.sh põe o .venv/bin do projeto no PATH para achar o ruff.
   "formatter": true,
 
-  // Resume a conversa com folga, antes de estourar o contexto (importante no Kaggle, 64k).
+  // Resume a conversa quando o contexto chega a 60% do limite (120 mil tokens no DeepSeek; 38 mil no
+  // Kaggle de 64k). Cada passo reenvia a conversa inteira: resumir mais cedo cortou 16% do volume
+  // enviado na simulação com sessões reais, com +3% de tokens sem cache (bench/simular_compactacao.py).
   "compaction": {
     "auto": true,
-    "buffer": "25%",
+    "buffer": "40%",
     "keep": { "tokens": 8000 }
   },
 

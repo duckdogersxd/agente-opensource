@@ -74,7 +74,7 @@ if [ -n "${CEREBRAS_API_KEY:-}" ]; then
 elif [ "${EXEC:-}" = "opencode/deepseek-v4.1-flash-free" ] && [ -n "${NVIDIA_API_KEY:-}" ]; then
   FAST="nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"; SMALL="$FAST"
 fi
-# Compactação: resume a conversa inteira (até ~150 mil tokens com o DeepSeek), então precisa de um
+# Compactação: resume a conversa inteira (até ~120 mil tokens com o DeepSeek), então precisa de um
 # modelo com contexto grande. O Super-VL da NVIDIA (1 milhão de tokens) poupa o Zen; a Cerebras não
 # serve aqui (131 mil tokens).
 if [ -n "${NVIDIA_API_KEY:-}" ]; then COMPACTION="nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"; fi
