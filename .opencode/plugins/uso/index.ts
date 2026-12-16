@@ -11,7 +11,7 @@ import { Plugin } from "@opencode/plugin"
 import { appendFile, mkdir, readFile, rename, stat } from "node:fs/promises"
 import { homedir } from "node:os"
 import { dirname, join } from "node:path"
-import { cabecalhosDeLimite, hostDe, lerLinhas, resumir, type Registro } from "./resumo.ts"
+import { cabecalhosDeLimite, hostDe, lerLinhas, mensagemSegura, resumir, type Registro } from "./resumo.ts"
 
 const ARQUIVO =
   process.env.AGENTE_USO_ARQUIVO ||
@@ -68,6 +68,7 @@ export default Plugin.define({
         modelo: e.model?.id,
         status: e.error?.status,
         erro: e.error?.type,
+        mensagem: mensagemSegura(e.error?.message),
         tentativa: e.attempt,
       })
     })

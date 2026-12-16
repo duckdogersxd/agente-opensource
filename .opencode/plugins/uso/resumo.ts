@@ -4,6 +4,7 @@
  * Cada linha do arquivo de uso é um Registro em JSON. Nunca guardamos conteúdo de prompts,
  * respostas, URLs com parâmetros ou cabeçalhos além dos de limite de uso.
  */
+import { pareceSegredo } from "../memoria/logica.ts"
 
 export type Registro =
   | {
@@ -39,6 +40,7 @@ export type Registro =
       modelo?: string
       status?: number
       erro?: string
+      mensagem?: string // mensagem de erro do provedor, cortada e sem nada com cara de credencial
       tentativa: number
     }
 
@@ -50,6 +52,14 @@ export function cabecalhosDeLimite(headers: Iterable<[string, string]>): Record<
     if (/^(x-)?ratelimit-|^retry-after$/.test(nome)) out[nome] = String(v).slice(0, 40)
   }
   return out
+}
+
+/** Mensagem de erro que pode ir para o disco: até 160 caracteres e nunca algo que pareça credencial. */
+export function mensagemSegura(m: string | undefined): string | undefined {
+  const t = (m ?? "").replace(/\s+/g, " ").trim()
+  if (!t) return undefined
+  if (pareceSegredo(t)) return "[omitida: parecia conter uma credencial]"
+  return t.slice(0, 160)
 }
 
 /** Host sem caminho nem parâmetros (ex.: api.groq.com). */
@@ -102,6 +112,7 @@ const fmt = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : 
 /** Resumo em Markdown dos registros desde `desdeMs`, agrupado por provedor/modelo. */
 export function resumir(registros: Registro[], desdeMs: number, agoraMs = Date.now()): string {
   const grupos = new Map<string, Linha>()
+  const erros = new Map<string, number>()
   const grupo = (r: Registro) => {
     const chave = `${r.provedor ?? "?"}/${r.modelo ?? "?"}`
     let g = grupos.get(chave)
@@ -130,6 +141,8 @@ export function resumir(registros: Registro[], desdeMs: number, agoraMs = Date.n
       g.cacheLido += r.cacheLido
     } else if (r.tipo === "retry") {
       g.retries++
+      const chave = `${g.chave} ${r.status ?? "?"}${r.mensagem ? `: ${r.mensagem}` : ""}`
+      erros.set(chave, (erros.get(chave) ?? 0) + 1)
     }
   }
 
@@ -162,6 +175,11 @@ export function resumir(registros: Registro[], desdeMs: number, agoraMs = Date.n
         .map(([k, v]) => `${k.replace(/^x-ratelimit-/, "")}=${v}`)
       if (partes.length) linhas.push(`- ${g.chave}: ${partes.join(", ")}`)
     }
+  }
+  if (erros.size) {
+    linhas.push("", "Erros mais frequentes (que geraram nova tentativa):")
+    const ordenados = [...erros.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8)
+    for (const [chave, n] of ordenados) linhas.push(`- ${n}× ${chave}`)
   }
   return linhas.join("\n")
 }

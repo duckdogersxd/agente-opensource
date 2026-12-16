@@ -20,6 +20,12 @@ body:
     validations:
       required: true
   - type: textarea
+    id: diagnostico
+    attributes:
+      label: Diagnóstico
+      description: "Saída de `make diagnostico` (ou `python3 scripts/diagnosticar.py --sessao ses_...`). Ela já sai sem chaves, mas confira antes de colar."
+      render: markdown
+  - type: textarea
     id: saida
     attributes:
       label: Saída relevante (sem segredos)
