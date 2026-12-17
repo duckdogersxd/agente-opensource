@@ -6,6 +6,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Plugin `verificar-edicao`: depois de cada `edit`/`write` em Python ou shell, roda `ruff check` ou
+  `shellcheck` e anexa os problemas ao resultado, para o modelo corrigir no mesmo passo (o OpenCode
+  2.5.1 aceita `lsp` na configuração, mas não inicia o servidor).
+
 ### Corrigido
 
 - O `./iniciar.sh` confere os modelos escolhidos no catálogo do OpenCode (com as chaves do ambiente)

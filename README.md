@@ -149,7 +149,7 @@ kaggle_llm.py            CLI local do servidor no Kaggle
 kaggle/servidor_llm.py   script que roda no Kaggle (llama.cpp + túnel)
 bench/                   benchmarks (modelos e tarefas de agente) e medição de contexto
 scripts/                 verificação de chaves, teste dos provedores e mapa do repositório
-.opencode/               comandos, skills e plugins (memoria, uso, retry-429) do agente
+.opencode/               comandos, skills e plugins (memoria, uso, retry-429, ambiente-seguro, verificar-edicao)
 docs/                    modelos, contexto e resumos, Kaggle, segurança, provedores, origem das skills
 tests/                   testes (pytest), sem rede e sem chaves
 ```
@@ -172,9 +172,9 @@ vulnerabilidade: [SECURITY.md](SECURITY.md).
 - O túnel rápido da Cloudflare às vezes recusa IPs do Kaggle (erro 429): o servidor tenta 4 vezes e depois usa o localhost.run.
 - A URL do túnel muda a cada `up` (o `.env.kaggle` é atualizado sozinho; reabra o `./iniciar.sh`).
 - T4 não tem bf16, e um prompt longo (30 mil tokens ou mais) leva dezenas de segundos até o primeiro token.
-- O agente não tem ferramenta de LSP (ir para a definição, achar referências). O OpenCode 2.5.1 aceita `lsp` na
-  configuração, mas nos testes (16/12/2026) nenhuma ferramenta apareceu para o agente; o `scripts/mapa_repo.py`
-  cobre parte disso.
+- O agente não tem LSP (ir para a definição, achar referências). O OpenCode 2.5.1 aceita `lsp` na configuração,
+  mas não inicia o servidor (testado em 16/12/2026). No lugar, o plugin `verificar-edicao` roda `ruff`/`shellcheck`
+  depois de cada edição e mostra os problemas ao modelo no mesmo passo, e o `scripts/mapa_repo.py` lista os símbolos.
 - O `/uso` só vê o que passa por este OpenCode, e o Zen não informa o limite restante nos cabeçalhos.
 
 ## Contribuindo

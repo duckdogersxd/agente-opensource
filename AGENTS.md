@@ -14,7 +14,8 @@ Responda e escreva comentários em português do Brasil.
 - Investigar um erro do agente ou de um provedor: `python3 scripts/diagnosticar.py [--sessao ses_…]`
   (relatório sem segredos; aponta a causa provável dos erros conhecidos)
 - Testar o servidor do Kaggle (precisa dele no ar): `python3 kaggle_llm.py testar`
-- Arquivos editados com `write`/`edit` são formatados sozinhos (ruff); arquivos escritos pelo terminal não.
+- Arquivos editados com `write`/`edit` são formatados sozinhos (ruff), e os problemas de lint (ruff, shellcheck)
+  voltam no resultado da edição: corrija-os antes de seguir. Arquivos escritos pelo terminal não passam por isso.
 - Não use `opencode debug config` para validar o JSON: ele responde ok mesmo com o arquivo quebrado.
   Os testes (`tests/test_config.py`) validam o `opencode.jsonc`.
 
@@ -26,7 +27,8 @@ Responda e escreva comentários em português do Brasil.
 - `kaggle/servidor_llm.py`: modelo do script que roda no Kaggle; o marcador da linha `CONFIG` é
   substituído no deploy.
 - `bench/`: benchmark dos modelos e medição de contexto. `scripts/`: verificação de chaves e provedores.
-- `.opencode/`: comandos, skills e plugins (`memoria`, `uso`, `retry-429`, `ambiente-seguro`). A lógica
+- `.opencode/`: comandos, skills e plugins (`memoria`, `uso`, `retry-429`, `ambiente-seguro`,
+  `verificar-edicao`). A lógica
   de cada plugin fica num arquivo sem dependências do OpenCode, testado em `tests/plugins/`
   (`node --test`); o que mais de um plugin usa fica em `.opencode/lib/` (nunca importe de outro plugin).
 - `scripts/mapa_repo.py`: mapa de arquivos e símbolos (skill `mapa-repo`).
