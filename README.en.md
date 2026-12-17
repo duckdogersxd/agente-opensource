@@ -51,7 +51,7 @@ Optional Kaggle server: `python3 kaggle_llm.py up` (see [docs/kaggle.md](docs/ka
 
 | Layer | Model | Used by | Benchmark (simple / complex / hard) |
 |---|---|---|---|
-| Advisor | Zen `deepseek-v4.1-flash-free` | `plan`, `revisor`, `raciocinio`, `/pensar` | Intelligence Index 41 (public) |
+| Advisor | Zen `deepseek-v4.1-flash-free` | `plan`, `planejador`, `revisor`, `raciocinio`, `/pensar` | Intelligence Index 41 (public) |
 | Execution | Zen `deepseek-v4.1-flash-free` | `build`, `testador` | Intelligence Index 41 (public) |
 | Fast | Cerebras `qwen-3.8-27b` | `rapido` | 3/3 · 3/4 · 4/4, ~950 tok/s |
 | Auxiliary | Kaggle `qwen3.6-35b-a3b` or the fast model | `explore` | 3/3 · 3/4 · 2/4 |

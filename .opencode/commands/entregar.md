@@ -18,10 +18,16 @@ Prepare a entrega das mudanças atuais. $ARGUMENTS
    - mudança visível ao usuário registrada no `CHANGELOG.md` (seção "Não lançado"), se o projeto
      tiver um;
    - documentação atualizada se a mudança alterar comandos, configuração ou comportamento.
-5. **Proposta**, sem executar nada ainda:
+5. **Plano.** Se a mudança veio de um plano em `.opencode/plans/<nome>/`, confira que todas as
+   tarefas estão `[x]` e que a "Verificação final" tem todos os critérios de aceite ok; se não,
+   pare e mostre o que falta (sugira `/executar-plano <nome>`).
+6. **Proposta**, sem executar nada ainda:
    - mensagem de commit no padrão Conventional Commits (`tipo: descrição curta`, corpo explicando
      o porquê);
-   - descrição de PR: o que mudou, por quê, como foi verificado (comandos e resultado) e riscos.
-6. **Aprovação.** Pergunte se pode fazer o commit com essa mensagem. Só rode `git add` e
-   `git commit` depois de um "sim" explícito. **Push e abertura de PR são uma segunda pergunta**,
-   separada; nunca faça push para `main` nem force-push.
+   - descrição de PR: o que mudou, por quê, como foi verificado (comandos e resultado) e riscos;
+     com plano, liste os critérios de aceite e o resultado de cada um;
+   - com plano, arquivar junto com o commit: mudar o `Status:` da spec para `entregue` e mover a
+     pasta para `.opencode/plans/arquivo/<AAAA-MM-DD>-<nome>/` (com `git mv`, se já estiver no git).
+7. **Aprovação.** Pergunte se pode fazer o commit com essa mensagem (e o arquivamento). Só rode
+   `git add`, `git mv` e `git commit` depois de um "sim" explícito. **Push e abertura de PR são uma
+   segunda pergunta**, separada; nunca faça push para `main` nem force-push.
