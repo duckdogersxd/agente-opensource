@@ -16,3 +16,24 @@ os erros recentes do log do OpenCode e a causa provável dos erros desta tabela.
 | **Cerebras** | `Payment required` | Configure billing no console da Cerebras (cloud.cerebras.ai) mesmo para o plano gratuito. |
 
 O `iniciar.sh` escolhe os modelos pela primeira chave preenchida; ele não troca de provedor durante a sessão. Se um provedor falhar, use `/models` no OpenCode para trocar de modelo.
+
+## Troca automática de provedor: avaliada e adiada (16/12/2026)
+
+A revisão do projeto sugeriu um gateway local (claude-code-router ou LiteLLM) entre o OpenCode e os
+provedores, com fallback ordenado e rodízio de chaves. Não foi adotado agora, pelos fatos medidos:
+
+- **O OpenCode 2.5.1 não tem fallback de modelo**, e um plugin não troca o modelo da sessão. A única
+  rotação nativa é a de provedores da busca na web.
+- **O modelo principal não passaria pelo gateway.** O DeepSeek gratuito do Zen (Advisor e Execução) só
+  funciona dentro do OpenCode: uma chamada direta devolve `429 FreeUsageLimitError`. Um gateway só
+  cobriria NVIDIA, Cerebras, Groq e OpenRouter.
+- **As falhas reais foram todas no Zen.** No registro do plugin `uso` até 16/12/2026: 61 requisições,
+  8 com erro, todas `503` do Zen (recuperadas pelo `retry-429`); nenhuma falha em NVIDIA, Cerebras ou
+  Groq.
+- **Custo de manter:** mais um processo rodando, as chaves migrando para ele e uma dependência grande
+  (o LiteLLM traz dezenas de pacotes; o claude-code-router é um app de desktop).
+
+Reavalie se o Zen deixar de ser a camada principal, se os provedores secundários começarem a falhar
+(acompanhe com `make acompanhar` e `/uso`) ou se o OpenCode ganhar fallback nativo. Enquanto isso, o
+caminho é o `retry-429` (esperas crescentes no mesmo modelo) e a troca manual com `/models`; o
+`bench/resiliencia.py` confere esse comportamento.
