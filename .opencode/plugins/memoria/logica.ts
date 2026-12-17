@@ -13,7 +13,11 @@ export type Memoria = {
   escopo: Escopo
   tags: string[]
   criada: number
+  expira?: number // fim da validade (ms); sem ela, a memória vale até ser esquecida
 }
+
+const DIA = 86_400_000
+export const VALIDADE_MAXIMA_DIAS = 3650
 
 export const LIMITE_TEXTO = 500
 export const LIMITE_POR_ESCOPO = 200
@@ -29,6 +33,42 @@ export function motivoRecusa(texto: string, quantasNoEscopo: number): string | u
   if (quantasNoEscopo >= LIMITE_POR_ESCOPO)
     return `já existem ${quantasNoEscopo} memórias neste escopo; esqueça as desatualizadas antes de salvar outra`
   return undefined
+}
+
+/** Memórias ainda válidas (as vencidas somem do contexto e da busca). */
+export function vigentes(memorias: Memoria[], agora = Date.now()): Memoria[] {
+  return memorias.filter((m) => !m.expira || m.expira > agora)
+}
+
+/** Fim da validade para `dias`, ou undefined (sem validade). Lança erro se o valor não faz sentido. */
+export function expiraEm(dias: unknown, agora = Date.now()): number | undefined {
+  if (dias === undefined || dias === null || dias === "") return undefined
+  const n = Number(dias)
+  if (!Number.isFinite(n) || n < 1 || n > VALIDADE_MAXIMA_DIAS)
+    throw new Error(`validade_dias deve ser um número de 1 a ${VALIDADE_MAXIMA_DIAS}`)
+  return agora + Math.round(n) * DIA
+}
+
+/** Uma memória do mesmo escopo que diz praticamente o mesmo (mesmas palavras), se houver. */
+export function parecida(texto: string, escopo: Escopo, memorias: Memoria[]): Memoria | undefined {
+  const novas = new Set(palavras(texto))
+  if (!novas.size) return undefined
+  return memorias.find((m) => {
+    if (m.escopo !== escopo) return false
+    const velhas = new Set(palavras(m.texto))
+    const comuns = [...novas].filter((p) => velhas.has(p)).length
+    const uniao = new Set([...novas, ...velhas]).size
+    return comuns / uniao >= 0.8
+  })
+}
+
+/** "há 3 meses" para memórias com um mês ou mais (o modelo deve desconfiar das antigas). */
+export function idade(criada: number, agora = Date.now()): string {
+  const meses = Math.floor((agora - criada) / (30 * DIA))
+  if (meses < 1) return ""
+  if (meses < 12) return meses === 1 ? "há 1 mês" : `há ${meses} meses`
+  const anos = Math.floor(meses / 12)
+  return anos === 1 ? "há 1 ano" : `há ${anos} anos`
 }
 
 const PARADAS = new Set(
@@ -52,9 +92,9 @@ export function novoId(agora = Date.now(), aleatorio = Math.random): string {
 }
 
 /** Memórias mais relevantes para a consulta (vazia = as mais recentes). */
-export function buscar(memorias: Memoria[], consulta: string, limite = 10): Memoria[] {
+export function buscar(memorias: Memoria[], consulta: string, limite = 10, agora = Date.now()): Memoria[] {
   const termos = new Set(palavras(consulta))
-  const recentes = [...memorias].sort((a, b) => b.criada - a.criada)
+  const recentes = vigentes(memorias, agora).sort((a, b) => b.criada - a.criada)
   if (!termos.size) return recentes.slice(0, limite)
   return recentes
     .map((m) => {
@@ -73,14 +113,21 @@ export function buscar(memorias: Memoria[], consulta: string, limite = 10): Memo
  * Bloco injetado no prompt de sistema: as memórias mais recentes, em ordem de criação (a lista
  * só muda quando uma memória é salva ou esquecida, o que preserva o cache de prompt).
  */
-export function blocoContexto(memorias: Memoria[], maxItens = ITENS_NO_CONTEXTO, maxChars = CARACTERES_NO_CONTEXTO): string {
+export function blocoContexto(
+  todas: Memoria[],
+  maxItens = ITENS_NO_CONTEXTO,
+  maxChars = CARACTERES_NO_CONTEXTO,
+  agora = Date.now(),
+): string {
+  const memorias = vigentes(todas, agora)
   if (!memorias.length) return ""
   // Das mais novas para as mais antigas, até o limite; unshift deixa a lista em ordem de criação.
   const recentes = [...memorias].sort((a, b) => b.criada - a.criada).slice(0, maxItens)
   const linhas: string[] = []
   let total = 0
   for (const m of recentes) {
-    const linha = `- [${m.id}${m.escopo === "global" ? ", global" : ""}] ${m.texto.replace(/\s+/g, " ")}`
+    const marcas = [m.id, m.escopo === "global" ? "global" : "", idade(m.criada, agora)].filter(Boolean).join(", ")
+    const linha = `- [${marcas}] ${m.texto.replace(/\s+/g, " ")}`
     if (total + linha.length > maxChars) break
     linhas.unshift(linha)
     total += linha.length

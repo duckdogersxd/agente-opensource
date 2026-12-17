@@ -3,12 +3,16 @@ import { test } from "node:test"
 import {
   blocoContexto,
   buscar,
+  expiraEm,
+  idade,
   LIMITE_POR_ESCOPO,
   type Memoria,
   motivoRecusa,
   novoId,
   palavras,
+  parecida,
   pareceSegredo,
+  vigentes,
 } from "../../.opencode/plugins/memoria/logica.ts"
 
 const mem = (id: string, texto: string, criada: number, extra: Partial<Memoria> = {}): Memoria => ({
@@ -92,7 +96,7 @@ test("blocoContexto vazio quando não há memórias", () => {
 
 test("blocoContexto mantém as mais recentes, em ordem de criação, e avisa o resto", () => {
   const lista = Array.from({ length: 12 }, (_, i) => mem(`m${i}`, `fato ${i}`, i))
-  const bloco = blocoContexto(lista, 3)
+  const bloco = blocoContexto(lista, 3, 1500, 100)
   const linhas = bloco.split("\n").filter((l) => l.startsWith("- ["))
   assert.deepEqual(linhas, ["- [m9] fato 9", "- [m10] fato 10", "- [m11] fato 11"])
   assert.match(bloco, /mais 9 memórias/)
@@ -101,13 +105,51 @@ test("blocoContexto mantém as mais recentes, em ordem de criação, e avisa o r
 
 test("blocoContexto respeita o limite de caracteres e marca as globais", () => {
   const lista = [mem("g", "global curta", 1, { escopo: "global" }), mem("l", "x".repeat(400), 2)]
-  const bloco = blocoContexto(lista, 8, 100)
+  const bloco = blocoContexto(lista, 8, 100, 100)
   assert.doesNotMatch(bloco, /x{400}/)
-  assert.equal(blocoContexto(lista, 8, 10), "")
-  assert.match(blocoContexto(lista), /\[g, global\] global curta/)
+  assert.equal(blocoContexto(lista, 8, 10, 100), "")
+  assert.match(blocoContexto(lista, 8, 1500, 100), /\[g, global\] global curta/)
 })
 
 test("blocoContexto é estável (mesma entrada, mesmo texto) para não quebrar o cache", () => {
   const lista = [mem("a", "um", 1), mem("b", "dois", 2)]
   assert.equal(blocoContexto(lista), blocoContexto([...lista].reverse()))
+})
+
+const DIA = 86_400_000
+
+test("parecida acha a mesma ideia com outras palavras de ligação, só no mesmo escopo", () => {
+  const lista = [mem("m1", "Os testes do projeto rodam com make check", 1), mem("m2", "Usar ruff para lint", 2)]
+  assert.equal(parecida("os testes do projeto rodam com o make check", "projeto", lista)?.id, "m1")
+  assert.equal(parecida("Testes do projeto: make check", "global", lista), undefined)
+  assert.equal(parecida("Os testes de integração rodam com tox", "projeto", lista), undefined)
+  assert.equal(parecida("de a o", "projeto", lista), undefined) // só palavras de ligação
+})
+
+test("expiraEm valida a validade e vigentes tira as vencidas", () => {
+  assert.equal(expiraEm(undefined, 0), undefined)
+  assert.equal(expiraEm(7, 0), 7 * DIA)
+  for (const ruim of [0, -1, "abc", 99999]) assert.throws(() => expiraEm(ruim, 0), /validade_dias/)
+  const lista = [mem("m1", "vale", 1), mem("m2", "venceu", 1, { expira: 10 }), mem("m3", "ainda vale", 1, { expira: 30 })]
+  assert.deepEqual(
+    vigentes(lista, 20).map((m) => m.id),
+    ["m1", "m3"],
+  )
+})
+
+test("memória vencida some da busca e do contexto; antiga aparece com a idade", () => {
+  const agora = 400 * DIA
+  const lista = [
+    mem("m1", "deploy pelo script publicar.sh", agora - 100 * DIA),
+    mem("m2", "servidor de testes fora do ar", agora - DIA, { expira: agora - 1 }),
+  ]
+  assert.deepEqual(
+    buscar(lista, "", 10, agora).map((m) => m.id),
+    ["m1"],
+  )
+  const bloco = blocoContexto(lista, 8, 1500, agora)
+  assert.match(bloco, /\[m1, há 3 meses\] deploy/)
+  assert.doesNotMatch(bloco, /servidor de testes/)
+  assert.equal(idade(agora - 10 * DIA, agora), "")
+  assert.equal(idade(agora - 400 * DIA, agora), "há 1 ano")
 })

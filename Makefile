@@ -31,5 +31,8 @@ diagnostico: ## Relatório para investigar erros, sem segredos (SESSAO=<id> de `
 resiliencia: ## Testa 429 e compactação no OpenCode real com um provedor falso (sem rede, ~2 min)
 	python3 bench/resiliencia.py
 
+memorias: ## Lista em Markdown o que o agente lembra (plugin memoria)
+	python3 scripts/memorias.py
+
 acompanhar: ## Mostra ao vivo contexto, resumos, trocas de modelo e limites (SESSAO=<id> opcional)
 	python3 scripts/acompanhar.py $(if $(SESSAO),--sessao $(SESSAO))

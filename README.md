@@ -89,7 +89,10 @@ responde 429 (plugin `.opencode/plugins/retry-429`).
 **Memória entre sessões** (plugin `.opencode/plugins/memoria`): peça "lembre que…" e o agente usa
 `memoria_salvar`, que **sempre pede sua aprovação**. As 8 memórias mais recentes entram no contexto de
 cada sessão; o resto é buscado com `memoria_buscar`, e `memoria_esquecer` apaga. Textos que parecem
-chave, token ou senha são recusados. O escopo padrão é o projeto; `global` vale em todos.
+chave, token ou senha são recusados. O escopo padrão é o projeto; `global` vale em todos. Uma memória
+quase igual a outra é recusada (o agente atualiza a antiga com `substitui`), fatos temporários podem ter
+validade (`validade_dias`; vencidas somem sozinhas) e as antigas aparecem com a idade ("há 3 meses").
+Para ver ou exportar tudo o que o agente lembra: `make memorias` (Markdown).
 
 **Acompanhar ao vivo** (`make acompanhar`, num segundo terminal): cada passo do agente com o modelo, o
 contexto em relação ao limite e o cache, e os momentos em que o resumo da conversa entra, o modelo muda,
