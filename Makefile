@@ -13,7 +13,7 @@ venv: ## Cria o ambiente de desenvolvimento
 lint: ## Lint de Python e shell
 	$(VENV)/bin/ruff check .
 	$(VENV)/bin/ruff format --check .
-	$(VENV)/bin/shellcheck iniciar.sh scripts/*.sh
+	$(VENV)/bin/shellcheck iniciar.sh scripts/*.sh .opencode/bin/*
 
 format: ## Formata o código Python
 	$(VENV)/bin/ruff format .

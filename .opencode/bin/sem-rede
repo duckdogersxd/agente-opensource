@@ -1,0 +1,10 @@
+#!/bin/sh
+# Shell do agente sem acesso à rede, usado no modo privado (plugin ambiente-seguro).
+# O OpenCode o chama como "sem-rede -c <comando>"; o shell real vem em AGENTE_SHELL_REAL.
+# bwrap com a raiz inteira visível e só a rede separada: mesmo usuário, mesmos arquivos, localhost
+# funciona, internet não. Sem bwrap, falha em vez de rodar o comando com rede.
+if ! command -v bwrap >/dev/null 2>&1; then
+  echo "sem-rede: bwrap não encontrado; o modo privado não roda comandos com rede (instale o pacote bubblewrap ou abra com AGENTE_REDE=1)" >&2
+  exit 126
+fi
+exec bwrap --dev-bind / / --unshare-net -- "${AGENTE_SHELL_REAL:-/bin/sh}" "$@"
