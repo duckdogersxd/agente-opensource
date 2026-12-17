@@ -34,6 +34,9 @@ parts:
 
 ## Quick start
 
+`make install` adds an `agente` command (`agente init`, `agente`, `agente run "..."`, `agente doctor`) that
+runs this configuration in any project without copying files.
+
 Requirements: Linux or macOS, Node 18+, Python 3.10+ and `curl`.
 
 ```bash

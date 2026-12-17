@@ -45,16 +45,17 @@ Sua máquina                                     Kaggle (2× T4, cota semanal de
 
 ## Início rápido
 
-Requisitos: Linux ou macOS, Node 18+, Python 3.10+ e `curl`.
+Requisitos: Linux ou macOS, Node 18+, Python 3.10+, `git` e `curl` (e o `bwrap` para o modo privado sem rede).
 
 ```bash
 git clone https://github.com/duckdogersxd/agente-opensource.git && cd agente-opensource
-npm install -g @opencode/cli                     # OpenCode 2
-mkdir -p ~/.config/agente-chaves && chmod 700 ~/.config/agente-chaves
-cp .env.example ~/.config/agente-chaves/.env     # preencha ao menos uma chave (ex.: NVIDIA)
-./scripts/verificar_chaves.sh                    # confere quais chaves estão preenchidas
-./iniciar.sh                                     # mostra os modelos escolhidos e abre o OpenCode
+npm install -g @opencode/cli     # OpenCode 2
+make install                     # comando `agente`, pasta de chaves e .env para preencher
 ```
+
+Preencha ao menos uma chave em `~/.config/agente-chaves/.env` (ex.: NVIDIA ou OpenCode Zen) e confira
+com `agente modelos`. O `make install` confere as dependências, nunca lê os valores das chaves e pode
+rodar de novo sem estragar nada; `make uninstall` tira o comando.
 
 Onde gerar cada chave, limites dos planos gratuitos e o porquê de cada modelo:
 [docs/modelos.md](docs/modelos.md).
@@ -62,11 +63,17 @@ Onde gerar cada chave, limites dos planos gratuitos e o porquê de cada modelo:
 ## Uso
 
 ```bash
-./iniciar.sh                     # abre o OpenCode neste projeto
-./iniciar.sh ~/outro-projeto     # em outro projeto (copie o opencode.jsonc para lá)
-./iniciar.sh run "explique o iniciar.sh"   # uma tarefa sem abrir a interface
-AGENTE_SO_MOSTRAR=1 ./iniciar.sh # só mostra quais modelos serão usados
+cd ~/meu-projeto
+agente init                      # cria um AGENTS.md inicial (detecta make/npm/pytest/cargo/go)
+agente                           # abre o OpenCode aqui, com a configuração deste repositório
+agente run "explique o main.py"  # uma tarefa sem abrir a interface
+agente modelos                   # só mostra quais modelos serão usados
+agente doctor                    # diagnóstico de chaves, provedores e erros, sem segredos
 ```
+
+A configuração, os plugins, os comandos e as skills vêm deste repositório: nada é copiado para o
+projeto (nessa sessão, a pasta `.opencode` daqui ocupa o lugar da global, `~/.config/opencode`). Sem
+instalar, o equivalente é `AGENTE_PROJETO=~/meu-projeto ./iniciar.sh`.
 
 Dentro do OpenCode:
 
@@ -151,7 +158,8 @@ AGENTS.md                instruções para o agente (convenções, fluxo, segura
 kaggle_llm.py            CLI local do servidor no Kaggle
 kaggle/servidor_llm.py   script que roda no Kaggle (llama.cpp + túnel)
 bench/                   benchmarks (modelos e tarefas de agente) e medição de contexto
-scripts/                 verificação de chaves, teste dos provedores e mapa do repositório
+scripts/                 comando agente, instalador, chaves, provedores, diagnóstico e mapa do repositório
+modelos/                 AGENTS.md inicial usado pelo agente init
 .opencode/               comandos, skills e plugins (memoria, uso, retry-429, ambiente-seguro, verificar-edicao)
 docs/                    modelos, contexto e resumos, Kaggle, segurança, provedores, origem das skills
 tests/                   testes (pytest), sem rede e sem chaves

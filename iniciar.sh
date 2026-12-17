@@ -158,6 +158,20 @@ if [ -n "$FALTANDO" ]; then
 fi
 [ -n "${AGENTE_SO_MOSTRAR:-}" ] && exit 0
 
+# Outro projeto (comando `agente`, ou AGENTE_PROJETO=<pasta>): a configuração, os plugins, os
+# comandos e as skills deste repositório valem lá, sem copiar nada. A pasta .opencode daqui ocupa o
+# lugar da global (~/.config/opencode) nessa sessão.
+if [ -n "${AGENTE_PROJETO:-}" ]; then
+  if [ ! -d "$AGENTE_PROJETO" ]; then
+    echo "Pasta do projeto não encontrada: $AGENTE_PROJETO"
+    exit 1
+  fi
+  if [ "$(cd "$AGENTE_PROJETO" && pwd -P)" != "$(pwd -P)" ]; then
+    export OPENCODE_CONFIG="$PWD/opencode.jsonc" OPENCODE_CONFIG_DIR="$PWD/.opencode"
+    cd "$AGENTE_PROJETO"
+  fi
+fi
+
 # --standalone: servidor privado desta execução, que herda as chaves deste ambiente
 # (o serviço em segundo plano do OpenCode 2 não veria o .env) e fecha junto com o terminal.
 if [ "${1:-}" = run ]; then

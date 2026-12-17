@@ -1,0 +1,171 @@
+"""Instalador, comando `agente` e `agente init`, sem rede e com HOME temporário."""
+
+import json
+import os
+import stat
+import subprocess
+import sys
+
+import pytest
+from conftest import ROOT
+
+sys.path.insert(0, str(ROOT / "scripts"))
+import agente_init  # noqa: E402
+import instalar  # noqa: E402
+
+
+@pytest.fixture
+def casa(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.delenv("AGENTE_CHAVES_DIR", raising=False)
+    return tmp_path
+
+
+def test_instalar_cria_chaves_e_link_e_pode_rodar_de_novo(casa, monkeypatch, capsys):
+    monkeypatch.setattr(instalar, "conferir_dependencias", lambda: [(True, "tudo ok")])
+    assert instalar.main([]) == 0
+    env = casa / ".config/agente-chaves/.env"
+    assert env.read_text() == (ROOT / ".env.example").read_text()
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600
+    assert stat.S_IMODE(env.parent.stat().st_mode) == 0o700
+    link = casa / ".local/bin/agente"
+    assert link.resolve() == (ROOT / "scripts/agente").resolve()
+
+    env.write_text("NVIDIA_API_KEY=preenchida\n")  # o que o usuário preencheu não é tocado
+    assert instalar.main([]) == 0
+    assert env.read_text() == "NVIDIA_API_KEY=preenchida\n"
+    assert "já aponta para este repositório" in capsys.readouterr().out
+
+    assert instalar.main(["--remover"]) == 0
+    assert not link.exists() and env.exists()
+
+
+def test_instalar_nao_substitui_outro_agente(casa, monkeypatch, capsys):
+    monkeypatch.setattr(instalar, "conferir_dependencias", lambda: [(True, "tudo ok")])
+    outro = casa / ".local/bin/agente"
+    outro.parent.mkdir(parents=True)
+    outro.write_text("#!/bin/sh\necho outro\n")
+    assert instalar.main([]) == 1
+    assert outro.read_text() == "#!/bin/sh\necho outro\n"
+    assert "não é deste repositório" in capsys.readouterr().out
+    assert instalar.main(["--remover"]) == 0 and outro.exists()
+
+
+def test_dependencia_faltando_falha_com_o_que_instalar(casa, monkeypatch, capsys):
+    monkeypatch.setattr(instalar, "conferir_dependencias", lambda: [(False, "OpenCode não encontrado")])
+    assert instalar.main([]) == 1
+    saida = capsys.readouterr().out
+    assert "[FALTA] OpenCode não encontrado" in saida and "npm install -g @opencode/cli" in saida
+
+
+def test_versao_le_o_numero_do_comando():
+    assert instalar.versao(["python3", "--version"]) >= (3, 10)
+    assert instalar.versao(["comando-que-nao-existe-xyz"]) is None
+
+
+@pytest.mark.parametrize(
+    ("arquivos", "esperado"),
+    [
+        ({"Makefile": "check: lint test\n\tpytest\n"}, "`make check`"),
+        ({"Makefile": "test:\n\tgo test\n"}, "`make test`"),
+        (
+            {"package.json": json.dumps({"scripts": {"test": "vitest", "lint": "eslint ."}})},
+            "`npm test` e `npm run lint`",
+        ),
+        ({"pyproject.toml": "[project]\nname='x'\n"}, "`python3 -m pytest -q`"),
+        ({"Cargo.toml": ""}, "`cargo test`"),
+        ({"go.mod": "module x\n"}, "`go test ./...`"),
+        ({}, "(preencha"),
+    ],
+)
+def test_init_detecta_o_comando_de_verificacao(tmp_path, arquivos, esperado):
+    for nome, conteudo in arquivos.items():
+        (tmp_path / nome).write_text(conteudo)
+    assert agente_init.comando_de_verificacao(tmp_path).startswith(esperado)
+
+
+def test_init_cria_agents_md_e_nao_sobrescreve(tmp_path, capsys):
+    (tmp_path / "Makefile").write_text("check:\n\ttrue\n")
+    assert agente_init.main([str(tmp_path)]) == 0
+    texto = (tmp_path / "AGENTS.md").read_text()
+    assert "Verificação (rode depois de cada mudança): `make check`" in texto
+    assert "{{" not in texto and "Nunca leia, imprima, copie" in texto
+    (tmp_path / "AGENTS.md").write_text("meu")
+    assert agente_init.main([str(tmp_path)]) == 0
+    assert (tmp_path / "AGENTS.md").read_text() == "meu"
+    assert "já existe" in capsys.readouterr().out
+
+
+def test_init_respeita_claude_md_e_pasta_inexistente(tmp_path):
+    (tmp_path / "CLAUDE.md").write_text("regras")
+    assert agente_init.main([str(tmp_path)]) == 0
+    assert not (tmp_path / "AGENTS.md").exists()
+    assert agente_init.main([str(tmp_path / "nao-existe")]) == 1
+
+
+def rodar_agente(tmp_path, *args, cwd=None):
+    """O comando `agente` chamado por um link em outra pasta (como depois do make install)."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    link = bin_dir / "agente"
+    if not link.exists():
+        link.symlink_to(ROOT / "scripts/agente")
+    chaves = tmp_path / "chaves"
+    chaves.mkdir(exist_ok=True)
+    (chaves / ".env").write_text("OPENCODE_API_KEY=t\n")
+    env = {
+        "PATH": os.environ["PATH"],
+        "HOME": str(tmp_path),
+        "AGENTE_CHAVES_DIR": str(chaves),
+        "AGENTE_SEM_VALIDAR": "1",
+    }
+    return subprocess.run([str(link), *args], env=env, cwd=cwd or tmp_path, capture_output=True, text=True, timeout=30)
+
+
+def test_agente_pelo_link_acha_o_repositorio(tmp_path):
+    r = rodar_agente(tmp_path, "modelos")
+    assert r.returncode == 0, r.stderr
+    assert "Execução:  opencode/deepseek-v4.1-flash-free" in r.stdout
+    assert "agente init" in rodar_agente(tmp_path, "--help").stdout
+
+
+def test_agente_init_e_pasta_inexistente(tmp_path):
+    projeto = tmp_path / "projeto"
+    projeto.mkdir()
+    r = rodar_agente(tmp_path, "init", cwd=projeto)
+    assert r.returncode == 0 and (projeto / "AGENTS.md").exists()
+    r = rodar_agente(tmp_path, str(tmp_path / "nao-existe"))
+    assert r.returncode == 1 and "Pasta não encontrada" in r.stderr
+
+
+def test_iniciar_abre_outro_projeto_com_a_configuracao_deste(tmp_path):
+    """Com AGENTE_PROJETO, o opencode roda na pasta do projeto e recebe a configuração daqui."""
+    projeto = tmp_path / "projeto"
+    projeto.mkdir()
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "opencode").write_text(
+        '#!/bin/sh\necho "PWD=$PWD"\necho "CONFIG=$OPENCODE_CONFIG"\necho "DIR=$OPENCODE_CONFIG_DIR"\n'
+    )
+    (bin_dir / "opencode").chmod(0o755)
+    chaves = tmp_path / "chaves"
+    chaves.mkdir()
+    (chaves / ".env").write_text("OPENCODE_API_KEY=t\n")
+    env = {
+        "PATH": f"{bin_dir}:{os.environ['PATH']}",
+        "HOME": str(tmp_path),
+        "AGENTE_CHAVES_DIR": str(chaves),
+        "AGENTE_SEM_VALIDAR": "1",
+        "AGENTE_PROJETO": str(projeto),
+    }
+    r = subprocess.run([str(ROOT / "iniciar.sh")], env=env, capture_output=True, text=True, timeout=30)
+    saida = dict(linha.split("=", 1) for linha in r.stdout.splitlines() if linha[:4] in ("PWD=", "CONF", "DIR="))
+    assert saida["PWD"] == str(projeto)
+    assert saida["CONFIG"] == str(ROOT / "opencode.jsonc")
+    assert saida["DIR"] == str(ROOT / ".opencode")
+
+    # no próprio repositório, nada muda (o OpenCode já acha a configuração sozinho)
+    r = subprocess.run(
+        [str(ROOT / "iniciar.sh")], env={**env, "AGENTE_PROJETO": str(ROOT)}, capture_output=True, text=True, timeout=30
+    )
+    assert "CONFIG=" in r.stdout.splitlines() and f"PWD={ROOT}" in r.stdout.splitlines()
