@@ -8,6 +8,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Memória: recusa texto quase igual a outro do mesmo escopo (`substitui` atualiza a antiga),
+  `validade_dias` para fatos temporários (as vencidas somem e são apagadas), idade das antigas no
+  contexto ("há 3 meses") e `make memorias` para ver ou exportar tudo em Markdown.
 - `bench/resiliencia.py` (`make resiliencia`): roda o OpenCode real contra um provedor falso local
   (`bench/provedor_falso.py`), sem rede e sem chave, e confere 429 (esperas do `retry-429`),
   compactação e resumo fora do modelo de títulos que o OpenCode exige (a compactação falha).

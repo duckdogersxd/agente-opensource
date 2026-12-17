@@ -6,6 +6,8 @@
  *   sessão. O bloco só muda quando uma memória é salva ou apagada, então o cache de prompt
  *   continua valendo.
  * - Escopo "projeto" (padrão) vale só neste repositório; "global" vale em todos.
+ * - Texto quase igual a outro do mesmo escopo é recusado (use `substitui` para atualizar), e
+ *   `validade_dias` faz a memória sumir sozinha (fatos temporários). As vencidas são apagadas.
  * - Ficam no armazenamento de plugins do OpenCode, sem criptografia. Por isso o texto é
  *   recusado se parecer conter chave, token ou senha, e salvar pede aprovação (opencode.jsonc).
  *
@@ -13,7 +15,17 @@
  * OpenCode 2.
  */
 import { Plugin } from "@opencode/plugin"
-import { blocoContexto, buscar, motivoRecusa, novoId, type Escopo, type Memoria } from "./logica.ts"
+import {
+  blocoContexto,
+  buscar,
+  expiraEm,
+  motivoRecusa,
+  novoId,
+  parecida,
+  vigentes,
+  type Escopo,
+  type Memoria,
+} from "./logica.ts"
 
 export default Plugin.define({
   id: "memoria",
@@ -28,7 +40,12 @@ export default Plugin.define({
         const pagina: any = await ctx.storage.scan({ prefix: prefixo(escopo), limit: 100, ...(after ? { after } : {}) })
         for (const { value } of pagina.entries ?? []) {
           const m = value as Memoria
-          if (m?.id && typeof m.texto === "string") destino.set(m.id, { ...m, escopo, tags: m.tags ?? [] })
+          if (!m?.id || typeof m.texto !== "string") continue
+          if (!vigentes([m]).length) {
+            await ctx.storage.remove(prefixo(escopo) + m.id) // venceu: apaga de vez
+            continue
+          }
+          destino.set(m.id, { ...m, escopo, tags: m.tags ?? [] })
         }
         after = pagina.next
       } while (after)
@@ -53,8 +70,9 @@ export default Plugin.define({
     await atualizar()
 
     const doEscopo = (e: Escopo) => [...memorias.values()].filter((m) => m.escopo === e)
+    const validade = (m: Memoria) => (m.expira ? `, vale até ${new Date(m.expira).toISOString().slice(0, 10)}` : "")
     const formatar = (lista: Memoria[]) =>
-      lista.map((m) => `- [${m.id}${m.escopo === "global" ? ", global" : ""}] ${m.texto}`).join("\n")
+      lista.map((m) => `- [${m.id}${m.escopo === "global" ? ", global" : ""}${validade(m)}] ${m.texto}`).join("\n")
 
     await ctx.session.hook("context", async (e: any) => {
       await atualizar()
@@ -80,15 +98,41 @@ export default Plugin.define({
               description: "projeto (padrão): só neste repositório; global: em todos.",
             },
             tags: { type: "array", items: { type: "string" }, description: "Palavras-chave opcionais." },
+            substitui: {
+              type: "string",
+              description: "Id de uma memória que esta atualiza (a antiga é apagada depois de salvar a nova).",
+            },
+            validade_dias: {
+              type: "number",
+              description: "Para fatos temporários: a memória some sozinha depois desses dias (1 a 3650).",
+            },
           },
           required: ["texto"],
           additionalProperties: false,
         },
-        async execute(input: { texto: string; escopo?: Escopo; tags?: string[] }, contexto: any) {
+        async execute(
+          input: { texto: string; escopo?: Escopo; tags?: string[]; substitui?: string; validade_dias?: number },
+          contexto: any,
+        ) {
           const escopo: Escopo = input.escopo === "global" ? "global" : "projeto"
           const texto = String(input.texto ?? "").trim()
-          const motivo = motivoRecusa(texto, doEscopo(escopo).length)
+          const antiga = input.substitui ? memorias.get(String(input.substitui)) : undefined
+          if (input.substitui && !antiga) return { content: `Não salvei: não existe memória com id ${input.substitui}.` }
+          const motivo = motivoRecusa(texto, doEscopo(escopo).length - (antiga?.escopo === escopo ? 1 : 0))
           if (motivo) return { content: `Não salvei: ${motivo}.` }
+          const igual = parecida(texto, escopo, doEscopo(escopo).filter((m) => m.id !== antiga?.id))
+          if (igual)
+            return {
+              content:
+                `Não salvei: já existe uma memória quase igual [${igual.id}]: ${igual.texto}\n` +
+                `Para atualizá-la, chame memoria_salvar de novo com substitui="${igual.id}".`,
+            }
+          let expira: number | undefined
+          try {
+            expira = expiraEm(input.validade_dias)
+          } catch (erro) {
+            return { content: `Não salvei: ${(erro as Error).message}.` }
+          }
           // Pede aprovação (regra "memoria_salvar" em opencode.jsonc). Ferramentas de plugin não
           // passam pelas permissões sozinhas; se o usuário recusar, o erro volta para o modelo.
           await ctx.permission.assert({
@@ -96,13 +140,18 @@ export default Plugin.define({
             agent: contexto.agent,
             source: { type: "tool", messageID: contexto.messageID, id: contexto.id },
             action: "memoria_salvar",
-            resources: [`${escopo}: ${texto}`],
+            resources: [`${escopo}: ${texto}${antiga ? ` (substitui ${antiga.id}: ${antiga.texto})` : ""}`],
           } as any)
           const tags = (Array.isArray(input.tags) ? input.tags : []).map(String).slice(0, 8)
-          const m: Memoria = { id: novoId(), texto, escopo, tags, criada: Date.now() }
+          const m: Memoria = { id: novoId(), texto, escopo, tags, criada: Date.now(), ...(expira ? { expira } : {}) }
           await ctx.storage.set(prefixo(escopo) + m.id, m)
           memorias.set(m.id, m)
-          return { content: `Memória ${m.id} salva (${escopo}).` }
+          if (antiga) {
+            await ctx.storage.remove(prefixo(antiga.escopo) + antiga.id)
+            memorias.delete(antiga.id)
+          }
+          const extra = `${antiga ? `, substituiu ${antiga.id}` : ""}${validade(m)}`
+          return { content: `Memória ${m.id} salva (${escopo}${extra}).` }
         },
       })
 
