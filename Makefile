@@ -1,7 +1,7 @@
 VENV ?= .venv
 PY := $(VENV)/bin/python
 
-.PHONY: help venv install uninstall lint format test check diagnostico acompanhar resiliencia memorias
+.PHONY: help venv install uninstall lint format test check diagnostico acompanhar resiliencia memorias uso-csv
 
 help: ## Mostra os comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -36,6 +36,9 @@ diagnostico: ## Relatório para investigar erros, sem segredos (SESSAO=<id> de `
 
 resiliencia: ## Testa 429 e compactação no OpenCode real com um provedor falso (sem rede, ~2 min)
 	python3 bench/resiliencia.py
+
+uso-csv: ## Exporta o registro de uso em CSV (make uso-csv > uso.csv)
+	@python3 scripts/uso_csv.py
 
 memorias: ## Lista em Markdown o que o agente lembra (plugin memoria)
 	python3 scripts/memorias.py

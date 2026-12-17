@@ -12,6 +12,7 @@ importantes:
   ALERTA           passo grande quase sem cache (o provedor descartou o cache): passo caro
   RETRY / ERRO     o provedor recusou (429, 503...) e o motivo, ou o resumo falhou
   LIMITE           restam menos de 10% das requisições do período no provedor
+  ORÇAMENTO        os tokens do dia de um provedor passaram de 80% ou de 100% do AGENTE_ORCAMENTO
 
 Lê o registro do plugin `uso` (~/.local/state/agente-opensource/uso.jsonl). Não mostra prompts
 nem respostas, porque o registro não os guarda.
@@ -42,6 +43,32 @@ FOLGA_AVISO = 0.15  # avisa quando faltar isso para o gatilho do resumo
 LIMITE_REQUISICOES_BAIXO = 0.10
 
 
+CHAVES = Path(os.environ.get("AGENTE_CHAVES_DIR") or Path.home() / ".config" / "agente-chaves") / ".env"
+
+
+def ler_orcamento(texto: str | None) -> dict[str, int]:
+    """ "opencode=5M, cerebras=200k" -> {"opencode": 5_000_000, "cerebras": 200_000} (igual ao plugin uso)."""
+    orcamento = {}
+    for item in (texto or "").split(","):
+        m = re.fullmatch(r"\s*([\w.-]+)\s*=\s*(\d+(?:\.\d+)?)\s*([kKmM]?)\s*", item)
+        if m and float(m.group(2)) > 0:
+            orcamento[m.group(1)] = round(float(m.group(2)) * {"k": 1e3, "m": 1e6}.get(m.group(3).lower(), 1))
+    return orcamento
+
+
+def orcamento_configurado(chaves: Path = CHAVES) -> dict[str, int]:
+    """AGENTE_ORCAMENTO do ambiente ou, senão, só essa linha do .env das chaves (as chaves não são lidas)."""
+    if os.environ.get("AGENTE_ORCAMENTO"):
+        return ler_orcamento(os.environ["AGENTE_ORCAMENTO"])
+    try:
+        for linha in chaves.read_text(encoding="utf-8").splitlines():
+            if linha.startswith("AGENTE_ORCAMENTO="):
+                return ler_orcamento(linha.split("=", 1)[1].strip().strip("\"'"))
+    except OSError:
+        pass
+    return {}
+
+
 def gatilho_do_config(caminho: Path = ROOT / "opencode.jsonc") -> float:
     """Fração do contexto em que o resumo entra: 1 - compaction.buffer (padrão 25%)."""
     try:
@@ -67,14 +94,41 @@ def _sessao_curta(s: str | None) -> str:
 class Narrador:
     """Transforma registros do uso.jsonl em linhas legíveis, guardando o estado de cada sessão."""
 
-    def __init__(self, sessao: str | None = None, gatilho: float = 0.75):
+    def __init__(self, sessao: str | None = None, gatilho: float = 0.75, orcamento: dict[str, int] | None = None):
         self.sessao = sessao
         self.gatilho = gatilho
         self.estado: dict[str, dict] = {}
+        self.orcamento = orcamento or {}
+        self.usado: dict[tuple[str, str], int] = {}  # (dia, provedor) -> tokens
+        self.avisado: set[tuple[str, str, int]] = set()
+
+    def _orcamento(self, r: dict) -> list[str]:
+        """O orçamento é do dia inteiro, em todas as sessões: conta antes do filtro de sessão."""
+        provedor = r.get("provedor")
+        if r.get("tipo") != "passo" or provedor not in self.orcamento:
+            return []
+        dia = datetime.fromtimestamp(r["t"] / 1000).strftime("%Y-%m-%d")
+        chave = (dia, provedor)
+        self.usado[chave] = self.usado.get(chave, 0) + sum(r.get(c) or 0 for c in ("entrada", "cacheLido", "saida"))
+        limite = self.orcamento[provedor]
+        pct = 100 * self.usado[chave] / limite
+        for nivel in (100, 80):
+            if pct >= nivel and (dia, provedor, nivel) not in self.avisado:
+                self.avisado.update((dia, provedor, n) for n in (80, 100) if n <= nivel)
+                estado = "excedido" if nivel == 100 else "perto do fim"
+                return [
+                    f"{_hora(r['t'])} ORÇAMENTO {provedor}: {k(self.usado[chave])} de {k(limite)} tokens hoje "
+                    f"({round(pct)}%): {estado}"
+                ]
+        return []
 
     def narrar(self, r: dict) -> list[str]:
+        alerta = self._orcamento(r)
         if self.sessao and r.get("sessao") != self.sessao:
-            return []
+            return alerta
+        return self._narrar(r) + alerta
+
+    def _narrar(self, r: dict) -> list[str]:
         st = self.estado.setdefault(r.get("sessao") or "?", {})
         prefixo = f"{_hora(r['t'])} {_sessao_curta(r.get('sessao'))}"
         modelo = f"{r.get('provedor') or '?'}/{r.get('modelo') or '?'}"
@@ -221,7 +275,7 @@ def main(argv=None) -> int:
     ap.add_argument("--arquivo", type=Path, default=USO, help=f"registro do plugin uso (padrão {USO})")
     a = ap.parse_args(argv)
 
-    narrador = Narrador(sessao=a.sessao, gatilho=gatilho_do_config())
+    narrador = Narrador(sessao=a.sessao, gatilho=gatilho_do_config(), orcamento=orcamento_configurado())
     seguidor = Seguidor(a.arquivo, do_inicio=False)
     linhas = historico(a.arquivo, (time.time() - a.minutos * 60) * 1000, narrador)
     if not a.arquivo.exists():

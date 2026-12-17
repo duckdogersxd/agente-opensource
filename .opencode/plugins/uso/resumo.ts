@@ -140,7 +140,12 @@ function percentil(valores: number[], p: number): number {
 const fmt = (n: number) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)}M` : n >= 10_000 ? `${Math.round(n / 1000)}k` : String(n))
 
 /** Resumo em Markdown dos registros desde `desdeMs`, agrupado por provedor/modelo. */
-export function resumir(registros: Registro[], desdeMs: number, agoraMs = Date.now()): string {
+export function resumir(
+  registros: Registro[],
+  desdeMs: number,
+  agoraMs = Date.now(),
+  orcamento: Map<string, number> = new Map(),
+): string {
   const grupos = new Map<string, Linha>()
   const erros = new Map<string, number>()
   const grupo = (r: Registro) => {
@@ -179,7 +184,9 @@ export function resumir(registros: Registro[], desdeMs: number, agoraMs = Date.n
   const horas = Math.max(1, Math.round((agoraMs - desdeMs) / 3_600_000))
   if (!grupos.size) return `Nenhum uso registrado nas últimas ${horas} h.`
 
+  const avisos = alertas(registros, orcamento, agoraMs)
   const linhas = [
+    ...(avisos.length ? ["Alertas:", ...avisos.map((a) => `- ${a}`), ""] : []),
     `Uso nas últimas ${horas} h (registro local; não inclui o que outros programas gastaram):`,
     "",
     "| Provedor/modelo | Requisições | 429 | 5xx | Outros erros | Retries | 1ª resposta (mediana) | p95 | Tokens entrada (cache) | Saída |",
@@ -206,10 +213,114 @@ export function resumir(registros: Registro[], desdeMs: number, agoraMs = Date.n
       if (partes.length) linhas.push(`- ${g.chave}: ${partes.join(", ")}`)
     }
   }
+  if (orcamento.size) {
+    const hoje = tokensHoje(registros, agoraMs)
+    linhas.push("", "Orçamento de hoje (AGENTE_ORCAMENTO):")
+    for (const [provedor, limite] of orcamento) {
+      const usado = hoje.get(provedor) ?? 0
+      linhas.push(`- ${provedor}: ${fmt(usado)} de ${fmt(limite)} tokens (${Math.round((100 * usado) / limite)}%)`)
+    }
+  }
   if (erros.size) {
     linhas.push("", "Erros mais frequentes (que geraram nova tentativa):")
     const ordenados = [...erros.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 8)
     for (const [chave, n] of ordenados) linhas.push(`- ${n}× ${chave}`)
   }
   return linhas.join("\n")
+}
+
+// ---------------------------------------------------------------------------------------------
+// Orçamento diário e alertas. Os modelos são gratuitos: o "custo" que importa é a cota de cada
+// provedor. AGENTE_ORCAMENTO="opencode=5M,cerebras=100M" define quantos tokens processados
+// (entrada + cache + saída) por dia, no fuso local, cada provedor pode gastar.
+
+/** "opencode=5M, cerebras=200k" -> {opencode: 5_000_000, cerebras: 200_000}. Itens inválidos são ignorados. */
+export function lerOrcamento(texto: string | undefined): Map<string, number> {
+  const orcamento = new Map<string, number>()
+  for (const item of (texto ?? "").split(",")) {
+    const m = item.trim().match(/^([\w.-]+)\s*=\s*(\d+(?:\.\d+)?)\s*([kKmM]?)$/)
+    if (!m) continue
+    const base = Number(m[2])
+    const mult = { k: 1e3, m: 1e6 }[m[3].toLowerCase() as "k" | "m"] ?? 1
+    if (base > 0) orcamento.set(m[1], Math.round(base * mult))
+  }
+  return orcamento
+}
+
+/** Meia-noite (local) do dia de `agora`. */
+export function inicioDoDia(agora: number): number {
+  const d = new Date(agora)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
+/** Tokens processados hoje por provedor. */
+export function tokensHoje(registros: Registro[], agora = Date.now()): Map<string, number> {
+  const desde = inicioDoDia(agora)
+  const total = new Map<string, number>()
+  for (const r of registros) {
+    if (r.tipo !== "passo" || r.t < desde || r.t > agora || !r.provedor) continue
+    total.set(r.provedor, (total.get(r.provedor) ?? 0) + r.entrada + r.cacheLido + r.saida)
+  }
+  return total
+}
+
+/** Situação do orçamento de um provedor: undefined (abaixo de 80%), "perto" ou "excedido". */
+export function situacao(usado: number, limite: number): "perto" | "excedido" | undefined {
+  if (usado >= limite) return "excedido"
+  if (usado >= 0.8 * limite) return "perto"
+  return undefined
+}
+
+/** Alertas atuais: orçamento, limite do provedor quase no fim e novas tentativas em sequência. */
+export function alertas(registros: Registro[], orcamento: Map<string, number>, agora = Date.now()): string[] {
+  const out: string[] = []
+  const hoje = tokensHoje(registros, agora)
+  for (const [provedor, limite] of orcamento) {
+    const usado = hoje.get(provedor) ?? 0
+    const s = situacao(usado, limite)
+    if (s)
+      out.push(
+        `${provedor}: ${fmt(usado)} de ${fmt(limite)} tokens hoje (${Math.round((100 * usado) / limite)}%)` +
+          (s === "excedido" ? ": orçamento excedido" : ": perto do orçamento"),
+      )
+  }
+  // último cabeçalho de limite por provedor
+  const ultimo = new Map<string, Record<string, string>>()
+  for (const r of registros)
+    if (r.tipo === "requisicao" && r.provedor && r.limites && Object.keys(r.limites).length) ultimo.set(r.provedor, r.limites)
+  for (const [provedor, l] of ultimo) {
+    for (const tipo of ["requests", "tokens"]) {
+      const total = Number(l[`x-ratelimit-limit-${tipo}`])
+      const resta = Number(l[`x-ratelimit-remaining-${tipo}`])
+      if (total > 0 && Number.isFinite(resta) && resta / total < 0.1) {
+        const renova = l[`x-ratelimit-reset-${tipo}`]
+        out.push(
+          `${provedor}: restam ${resta} de ${total} ${tipo === "requests" ? "requisições" : "tokens"} no período` +
+            (renova ? ` (renova em ${renova})` : ""),
+        )
+      }
+    }
+  }
+  const retries = new Map<string, number>()
+  for (const r of registros)
+    if (r.tipo === "retry" && r.t >= agora - 3_600_000 && r.t <= agora)
+      retries.set(r.provedor ?? "?", (retries.get(r.provedor ?? "?") ?? 0) + 1)
+  for (const [provedor, n] of retries)
+    if (n >= 3) out.push(`${provedor}: ${n} novas tentativas na última hora (veja os erros abaixo; se continuar, troque com /models)`)
+  return out
+}
+
+/** Aviso para o prompt de sistema quando algum orçamento estourou (ou undefined). */
+export function avisoDeOrcamento(registros: Registro[], orcamento: Map<string, number>, agora = Date.now()): string | undefined {
+  const hoje = tokensHoje(registros, agora)
+  const excedidos = [...orcamento].filter(([p, limite]) => situacao(hoje.get(p) ?? 0, limite) === "excedido")
+  if (!excedidos.length) return undefined
+  return [
+    "<orcamento>",
+    `O orçamento diário de tokens foi excedido hoje em: ${excedidos.map(([p, l]) => `${p} (${fmt(l)})`).join(", ")}.`,
+    "Avise o usuário uma vez, no início da sua próxima resposta, e sugira continuar amanhã ou trocar de modelo",
+    "com /models. Não deixe de fazer o que foi pedido por causa disso.",
+    "</orcamento>",
+  ].join("\n")
 }
