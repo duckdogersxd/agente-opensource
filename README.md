@@ -134,7 +134,7 @@ numa issue (confira antes).
 | `Account authentication is unavailable` (503, OpenCode Zen) | Instabilidade do serviço de contas do Zen, não da sua chave. O `retry-429` espera até ~4 min; se continuar, `/models` e troque para a Cerebras ou a NVIDIA. |
 | `429` ou "rate limit" | O plugin `retry-429` espera e tenta de novo sozinho (até ~4 min). Se persistir, use `/models` e troque de provedor. |
 | `FreeUsageLimitError` (OpenCode Zen) | A cota gratuita do Zen acabou por enquanto: `/models` e escolha um modelo da NVIDIA ou da Cerebras. |
-| "Model unavailable" / modelo sumiu | Os modelos gratuitos mudam: confira com `opencode models` e atualize o `iniciar.sh` (veja [CONTRIBUTING.md](CONTRIBUTING.md)). |
+| "Modelo fora do catálogo" ao abrir, ou "Model unavailable" | Os modelos gratuitos mudam: o `./iniciar.sh` confere os escolhidos no catálogo e diz qual sumiu. Veja os disponíveis com `opencode models --standalone`, defina a variável da camada no `.env` das chaves ou atualize o `iniciar.sh` (veja [CONTRIBUTING.md](CONTRIBUTING.md)). `AGENTE_SEM_VALIDAR=1` abre sem conferir. |
 | Chave recusada (`401`) | `./scripts/verificar_chaves.sh` e `python3 scripts/testar_provedores.py`; problemas por provedor em [docs/provedores.md](docs/provedores.md). |
 | Kaggle fora do ar ou URL nova | `python3 kaggle_llm.py status`; depois de cada `up`, reabra o `./iniciar.sh` (a URL do túnel muda). |
 | Agente lento em contexto longo | `/compact` resume a conversa; no Kaggle (T4), prompts acima de ~30 mil tokens demoram. |
@@ -158,19 +158,23 @@ tests/                   testes (pytest), sem rede e sem chaves
 
 As chaves nunca entram no repositório, e o agente não consegue lê-las. A CI e o pre-commit rodam o
 `gitleaks`. Os planos gratuitos podem registrar seus prompts: para código confidencial, use o
-servidor do Kaggle: com `OPENCODE_MODEL=kaggle/...`, todas as camadas ficam nele (modo privado).
+servidor do Kaggle: com `OPENCODE_MODEL=kaggle/...`, todas as camadas ficam nele (modo privado). O modo
+privado não isola a rede: o agente ainda pode usar `webfetch` e comandos como `curl`, então revise o que
+ele propõe rodar.
 Os comandos de terminal do agente não enxergam as chaves (plugin `ambiente-seguro`). Detalhes:
 [docs/seguranca.md](docs/seguranca.md). Para relatar uma
 vulnerabilidade: [SECURITY.md](SECURITY.md).
 
 ## Limitações conhecidas
 
-- Os limites e os modelos gratuitos mudam com frequência: confira com `opencode models` e rode o benchmark de novo.
+- Os limites e os modelos gratuitos mudam com frequência. O `./iniciar.sh` avisa quando um modelo escolhido sumiu do catálogo; rode o benchmark de novo para escolher outro.
 - Não há troca automática de provedor durante a sessão; se um falhar, use `/models`.
 - O túnel rápido da Cloudflare às vezes recusa IPs do Kaggle (erro 429): o servidor tenta 4 vezes e depois usa o localhost.run.
 - A URL do túnel muda a cada `up` (o `.env.kaggle` é atualizado sozinho; reabra o `./iniciar.sh`).
 - T4 não tem bf16, e um prompt longo (30 mil tokens ou mais) leva dezenas de segundos até o primeiro token.
-- O OpenCode 2 não roda servidores de linguagem (LSP); o `scripts/mapa_repo.py` cobre parte disso.
+- O agente não tem ferramenta de LSP (ir para a definição, achar referências). O OpenCode 2.5.1 aceita `lsp` na
+  configuração, mas nos testes (16/12/2026) nenhuma ferramenta apareceu para o agente; o `scripts/mapa_repo.py`
+  cobre parte disso.
 - O `/uso` só vê o que passa por este OpenCode, e o Zen não informa o limite restante nos cabeçalhos.
 
 ## Contribuindo

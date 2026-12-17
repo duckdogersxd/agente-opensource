@@ -2,6 +2,9 @@
 
 ## Status: concluído
 
+> **Histórico.** Registro do que foi feito na época; modelos, provedores e comportamento mudaram
+> depois. A fonte de verdade é o código (`iniciar.sh`, `opencode.jsonc`) e a pasta `docs/`.
+
 ## O que foi feito
 
 ### 1. `iniciar.sh` — Router Pattern + Chain of Responsibility
@@ -11,7 +14,8 @@
   - `OPENCODE_FAST_MODEL` — tarefas simples (rapido)
   - `OPENCODE_AUX_MODEL` — busca/auxiliar (Kaggle quando no ar, senão Execução)
   - `OPENCODE_SMALL_MODEL` — títulos de sessão
-- **Fallback automático**: se o modelo de um provedor estiver sem cota/erro, tenta o próximo provedor na lista.
+- ~~Fallback automático entre provedores~~ **não existe**: o `iniciar.sh` escolhe, na abertura, o primeiro
+  provedor com chave. Durante a sessão, o `retry-429` tenta de novo no mesmo modelo e a troca é manual (`/models`).
 - Prioridade por camada:
   - Advisor: NVIDIA Nemotron Ultra → OpenRouter Nemotron Ultra → Cerebras Qwen3-235B → Groq Qwen3-32B → Gemini Gemma 4 → Z.AI GLM-4.7 → OpenCode → Kaggle
   - Execução: Groq Qwen3-32B → Cerebras Llama 3.3 70B → NVIDIA Nemotron Lightning → OpenRouter → Gemini → Z.AI → OpenCode → Kaggle
@@ -39,9 +43,9 @@
 
 ## Padrões de projeto aplicados
 - **Router Pattern**: `iniciar.sh` roteia cada tarefa para o modelo adequado por camada.
-- **Chain of Responsibility**: fallback automático entre provedores quando um está sem cota/erro.
+- **Chain of Responsibility**: só na abertura (primeiro provedor com chave); não há troca automática durante a sessão.
 - **Supervisor-Worker**: Advisor planeja/revisa, Execução executa.
-- **Circuit Breaker implícito**: provedores com erro/429 são pulados para o próximo na lista.
+- ~~Circuit Breaker implícito~~: não implementado; provedores com erro/429 não são pulados.
 
 ## Verificação
 - `python3 -m py_compile kaggle_llm.py kaggle/servidor_llm.py bench/benchmark_modelos.py bench/medir_contexto.py` → OK

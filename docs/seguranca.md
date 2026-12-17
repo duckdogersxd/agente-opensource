@@ -13,7 +13,9 @@
   e `printenv`, como camada a mais.
 - **Modo privado:** com `OPENCODE_MODEL=kaggle/...`, todas as camadas (Advisor, Rápido, Títulos, Resumos
   e Auxiliar) ficam no Kaggle, salvo as que você definir de propósito. Antes, a compactação mandava a
-  conversa inteira para a NVIDIA mesmo com a Execução no Kaggle.
+  conversa inteira para a NVIDIA mesmo com a Execução no Kaggle. **O modo privado não isola a rede:**
+  as camadas não mandam a conversa para fora, mas o agente ainda pode usar `webfetch` e comandos de
+  terminal com rede (`curl`, `git push` pede confirmação). Revise o que ele propõe rodar.
 - **As chaves ficam fora do projeto**, em `~/.config/agente-chaves/` (700/600). O agente tem leitura, edição, `grep` e terminal negados nessa pasta (testado), além de `~/.kaggle`, `~/.ssh`, `~/.aws` e da configuração do OpenCode. Se um `.env` antigo aparecer na pasta do projeto, o `iniciar.sh` o move para lá.
 - Fora da pasta do projeto, o agente pergunta antes de ler ou escrever. O OpenCode 2 permite isso por padrão.
 - `git push`, `rm -rf`, `sudo`, instalações globais, `pip install`, `env` e `printenv` pedem confirmação; `curl … | sh` é bloqueado.

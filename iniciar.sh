@@ -36,6 +36,15 @@ set -a
 [ -f "$CHAVES_DIR/.env.kaggle" ] && . "$CHAVES_DIR/.env.kaggle"
 set +a
 
+# Catálogo de modelos do OpenCode, buscado em paralelo com o teste do Kaggle (conferido mais abaixo).
+# --standalone lista com as chaves deste ambiente (o serviço em segundo plano tem as dele). ~1 s.
+CATALOGO="" CATALOGO_PID=""
+if [ -z "${AGENTE_SEM_VALIDAR:-}" ] && command -v opencode >/dev/null 2>&1; then
+  CATALOGO="$(mktemp)"
+  opencode models --standalone >"$CATALOGO" 2>/dev/null &
+  CATALOGO_PID=$!
+fi
+
 # Sinônimos das variáveis de camada.
 OPENCODE_STRONG_MODEL="${OPENCODE_STRONG_MODEL:-${OPENCODE_ADVISOR_MODEL:-}}"
 OPENCODE_MODEL="${OPENCODE_MODEL:-${OPENCODE_EXEC_MODEL:-}}"
@@ -109,6 +118,26 @@ echo "Títulos:   $OPENCODE_SMALL_MODEL"
 echo "Resumos:   $OPENCODE_COMPACTION_MODEL"
 echo "Auxiliar:  $OPENCODE_AUX_MODEL $( [ "$KAGGLE_OK" = 1 ] && echo '(Kaggle no ar)' || echo '(Kaggle fora do ar)')"
 [ "$PRIVADO" = 1 ] && echo "(modo privado: Execução no Kaggle, as outras camadas também, salvo as que você definiu)"
+
+# Os IDs dos modelos gratuitos mudam com frequência: confere a escolha no catálogo antes de abrir.
+# AGENTE_SEM_VALIDAR=1 pula. Sem resposta do opencode (versão antiga, erro), abre como antes.
+FALTANDO=""
+if [ -n "$CATALOGO_PID" ] && wait "$CATALOGO_PID" && [ -s "$CATALOGO" ]; then
+  for var in OPENCODE_STRONG_MODEL OPENCODE_MODEL OPENCODE_FAST_MODEL OPENCODE_SMALL_MODEL \
+    OPENCODE_COMPACTION_MODEL OPENCODE_AUX_MODEL; do
+    m="${!var}"
+    if [ -n "$m" ] && ! grep -qxF "$m" "$CATALOGO"; then FALTANDO+="  $m ($var)"$'\n'; fi
+  done
+fi
+[ -n "$CATALOGO" ] && rm -f "$CATALOGO"
+if [ -n "$FALTANDO" ]; then
+  echo
+  echo "Modelo fora do catálogo do OpenCode (o provedor renomeou ou tirou do plano gratuito):"
+  printf '%s' "$FALTANDO"
+  echo "Veja os disponíveis com: opencode models --standalone | grep <provedor>"
+  echo "e defina a variável em $CHAVES_DIR/.env. Para abrir assim mesmo: AGENTE_SEM_VALIDAR=1 ./iniciar.sh"
+  exit 1
+fi
 [ -n "${AGENTE_SO_MOSTRAR:-}" ] && exit 0
 
 # --standalone: servidor privado desta execução, que herda as chaves deste ambiente

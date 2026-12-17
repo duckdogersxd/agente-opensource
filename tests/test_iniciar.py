@@ -17,6 +17,7 @@ def rodar(tmp_path, chaves=None, extra_env=None):
         "HOME": str(tmp_path),
         "AGENTE_CHAVES_DIR": str(pasta),
         "AGENTE_SO_MOSTRAR": "1",
+        "AGENTE_SEM_VALIDAR": "1",  # a validação do catálogo tem testes próprios, com um opencode falso
         **(extra_env or {}),
     }
     r = subprocess.run([str(ROOT / "iniciar.sh")], env=env, capture_output=True, text=True, timeout=30)
@@ -159,3 +160,47 @@ def test_modo_privado_respeita_camada_definida_de_proposito(tmp_path):
     )
     assert c["Títulos"] == "groq/openai/gpt-oss-20b"
     assert c["Resumos"] == "kaggle/qwen3.6-35b-a3b"
+
+
+def opencode_falso(tmp_path, catalogo):
+    """Um `opencode` no PATH que só responde `models` com o catálogo dado (None: falha sem saída)."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    script = bin_dir / "opencode"
+    if catalogo is None:
+        script.write_text("#!/bin/sh\nexit 1\n")
+    else:
+        (tmp_path / "catalogo.txt").write_text("".join(f"{m}\n" for m in catalogo))
+        script.write_text(f'#!/bin/sh\n[ "$1" = models ] && cat "{tmp_path / "catalogo.txt"}"\n')
+    script.chmod(0o755)
+    return {"PATH": f"{bin_dir}:{os.environ['PATH']}", "AGENTE_SEM_VALIDAR": ""}
+
+
+ZEN = {"OPENCODE_API_KEY": "t"}
+CATALOGO_ZEN = ["opencode/deepseek-v4.1-flash-free", "opencode/nemotron-3.5-lightning-free"]
+
+
+def test_valida_os_modelos_no_catalogo_do_opencode(tmp_path):
+    r, c = rodar(tmp_path, ZEN, opencode_falso(tmp_path, CATALOGO_ZEN))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert c["Execução"] == "opencode/deepseek-v4.1-flash-free"
+
+
+def test_modelo_fora_do_catalogo_falha_com_a_camada_e_o_que_fazer(tmp_path):
+    env = opencode_falso(tmp_path, ["opencode/nemotron-3.5-lightning-free"])
+    r, _ = rodar(tmp_path, ZEN, env)
+    assert r.returncode == 1
+    assert "opencode/deepseek-v4.1-flash-free (OPENCODE_MODEL)" in r.stdout
+    assert "opencode models --standalone" in r.stdout and "AGENTE_SEM_VALIDAR=1" in r.stdout
+
+
+def test_agente_sem_validar_pula_o_catalogo(tmp_path):
+    env = {**opencode_falso(tmp_path, []), "AGENTE_SEM_VALIDAR": "1"}
+    r, _ = rodar(tmp_path, ZEN, env)
+    assert r.returncode == 0
+
+
+def test_catalogo_indisponivel_nao_impede_de_abrir(tmp_path):
+    # sem resposta do opencode (versão antiga, erro) não dá para validar: abre como antes
+    r, _ = rodar(tmp_path, ZEN, opencode_falso(tmp_path, None))
+    assert r.returncode == 0, r.stdout + r.stderr
