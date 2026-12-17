@@ -57,6 +57,11 @@ públicos de agente e com o nosso benchmark de agente:
 de verdade em quatro tarefas de várias etapas (corrigir bug, implementar com testes ocultos, renomear em
 vários arquivos, contar num arquivo de ~30 mil tokens) e mede acerto, tempo, passos, tokens e cache.
 
+**Na sua tarefa, não num benchmark:** `agente comparar "<tarefa>" --modelos a,b --verificar "<comando>"`
+(`bench/comparar.py`) roda a mesma tarefa em cada modelo num git worktree próprio e compara a
+verificação, o tempo, os tokens e o diff. Exemplo (16/12/2026, criar `soma.py` com testes):
+DeepSeek V4.1 Flash e Qwen 3.8 27B (Cerebras) passaram, em 21 s e 11 s.
+
 **Resiliência do harness:** `python3 bench/resiliencia.py` (ou `make resiliencia`) roda o OpenCode de
 verdade contra um provedor falso local (`bench/provedor_falso.py`), sem rede e sem chave, e confere o
 429 (o `retry-429` espera 15 s, depois 30 s, e a tarefa termina), a compactação (resume e continua) e

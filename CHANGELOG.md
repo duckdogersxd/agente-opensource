@@ -8,6 +8,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- `agente comparar "<tarefa>" --modelos a,b --verificar "<comando>"` (`bench/comparar.py`): a mesma
+  tarefa em vários modelos em paralelo, cada um num git worktree e numa branch próprios; verifica,
+  mede o diff, faz commit da solução de cada um e ordena (passou na verificação, menor diff, mais
+  rápido). `--limpar <rodada>` apaga worktrees e branches.
 - Orçamento e alertas de uso: `AGENTE_ORCAMENTO=opencode=5M,cerebras=100M` (tokens por dia) no `.env`
   das chaves. O `/uso` ganhou a seção "Alertas" (orçamento perto ou excedido, limite do provedor
   abaixo de 10%, 3+ novas tentativas na última hora) e o orçamento do dia; o `make acompanhar` mostra
