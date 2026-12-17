@@ -28,7 +28,8 @@ Responda e escreva comentários em português do Brasil.
 - `kaggle_llm.py`: CLI local do servidor no Kaggle (só biblioteca padrão + CLI `kaggle`).
 - `kaggle/servidor_llm.py`: modelo do script que roda no Kaggle; o marcador da linha `CONFIG` é
   substituído no deploy.
-- `bench/`: benchmark dos modelos e medição de contexto. `scripts/`: verificação de chaves e provedores.
+- `bench/`: benchmark dos modelos, resiliência (provedor falso), comparador de modelos em worktrees
+  (`comparar.py`) e medição de contexto. `scripts/`: verificação de chaves e provedores.
 - `.opencode/`: comandos, skills e plugins (`memoria`, `uso`, `retry-429`, `ambiente-seguro`,
   `verificar-edicao`). A lógica
   de cada plugin fica num arquivo sem dependências do OpenCode, testado em `tests/plugins/`

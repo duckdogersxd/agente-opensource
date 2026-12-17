@@ -69,7 +69,14 @@ agente                           # abre o OpenCode aqui, com a configuração de
 agente run "explique o main.py"  # uma tarefa sem abrir a interface
 agente modelos                   # só mostra quais modelos serão usados
 agente doctor                    # diagnóstico de chaves, provedores e erros, sem segredos
+agente comparar "adicione --json ao relatório" \
+  --modelos opencode/deepseek-v4.1-flash-free,cerebras/qwen-3.8-27b --verificar "make check"
 ```
+
+O `agente comparar` roda a mesma tarefa em vários modelos ao mesmo tempo, cada um num git worktree e
+numa branch próprios (a partir do HEAD), roda a verificação em cada um e mostra uma tabela com o
+resultado, o tempo, os passos, os tokens e o tamanho do diff. Você escolhe e faz `git merge` da branch
+vencedora; `bench/comparar.py --limpar <rodada>` apaga o resto.
 
 A configuração, os plugins, os comandos e as skills vêm deste repositório: nada é copiado para o
 projeto (nessa sessão, a pasta `.opencode` daqui ocupa o lugar da global, `~/.config/opencode`). Sem
