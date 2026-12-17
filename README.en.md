@@ -68,8 +68,8 @@ conversation, and `/models` switches models when a free provider runs out. Edite
 ## Security
 
 Keys never enter the repository and the agent cannot read them; CI and pre-commit run `gitleaks`.
-Free tiers may log your prompts: use the Kaggle server for confidential code (private mode does not
-isolate the network: the agent can still use `webfetch` or `curl`). To report a
+Free tiers may log your prompts: use the Kaggle server for confidential code (in private mode the agent's
+terminal also runs without network through `bwrap`, and `webfetch`/`websearch` are blocked). To report a
 vulnerability, see [SECURITY.md](SECURITY.md).
 
 ## Contributing and license

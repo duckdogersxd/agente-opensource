@@ -13,7 +13,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   roda em paralelo com o teste do Kaggle; `AGENTE_SEM_VALIDAR=1` pula.
 - Os planos antigos em `.opencode/plans/` estão marcados como histórico; o de orquestração prometia um
   fallback automático entre provedores que não existe.
-- README e `docs/seguranca.md`: o modo privado não isola a rede, e a limitação de LSP ficou mais precisa.
+- README: a limitação de LSP ficou mais precisa.
 - Sessão parada em "compactando": o resumo ia para a NVIDIA, que às vezes para de mandar a resposta no
   meio, e o OpenCode esperava até 15 minutos. Agora o resumo usa o próprio modelo de execução (3x mais
   rápido e com cache), NVIDIA e Zen desistem depois de 90 s sem dados e tentam de novo, e o
@@ -21,6 +21,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Segurança
 
+- Modo privado sem rede: com a Execução no Kaggle, os comandos de terminal do agente rodam pelo `bwrap`
+  sem rede (mesmo usuário e arquivos; `localhost` continua) e `webfetch`/`websearch` são bloqueados.
+  `AGENTE_REDE=1` libera. Sem o `bwrap`, o `iniciar.sh` avisa.
 - Plugin `ambiente-seguro`: os comandos de terminal do agente não herdam mais as chaves de API. Antes,
   qualquer comando (`echo $NVIDIA_API_KEY`, `python -c ...`) lia as chaves sem pedir aprovação.
 - Modo privado: com a Execução no Kaggle, nenhuma outra camada manda a conversa para fora (antes, a

@@ -119,6 +119,24 @@ echo "Resumos:   $OPENCODE_COMPACTION_MODEL"
 echo "Auxiliar:  $OPENCODE_AUX_MODEL $( [ "$KAGGLE_OK" = 1 ] && echo '(Kaggle no ar)' || echo '(Kaggle fora do ar)')"
 [ "$PRIVADO" = 1 ] && echo "(modo privado: Execução no Kaggle, as outras camadas também, salvo as que você definiu)"
 
+# Modo privado: além da conversa ficar no Kaggle, o agente perde a rede. Os comandos de terminal
+# rodam pelo bwrap sem rede (plugin ambiente-seguro + .opencode/bin/sem-rede; localhost continua) e
+# webfetch e websearch são bloqueados por policy, que se soma às do opencode.jsonc. O próprio
+# OpenCode continua falando com o Kaggle. AGENTE_REDE=1 mantém a rede (ex.: para instalar pacotes).
+if [ "$PRIVADO" = 1 ] && [ -z "${AGENTE_REDE:-}" ]; then
+  if command -v bwrap >/dev/null 2>&1 && bwrap --dev-bind / / --unshare-net true 2>/dev/null; then
+    export AGENTE_SEM_REDE=1
+    echo "(terminal do agente sem rede; AGENTE_REDE=1 libera)"
+  else
+    echo "(aviso: bwrap indisponível, o terminal do agente continua com rede; instale o pacote bubblewrap)"
+  fi
+  if [ -z "${OPENCODE_CONFIG_CONTENT:-}" ]; then
+    export OPENCODE_CONFIG_CONTENT='{"policies":[{"action":"tool.use","resource":"webfetch:*","effect":"deny"},{"action":"tool.use","resource":"websearch:*","effect":"deny"}]}'
+  else
+    echo "(aviso: OPENCODE_CONFIG_CONTENT já definido; webfetch e websearch não foram bloqueados)"
+  fi
+fi
+
 # Os IDs dos modelos gratuitos mudam com frequência: confere a escolha no catálogo antes de abrir.
 # AGENTE_SEM_VALIDAR=1 pula. Sem resposta do opencode (versão antiga, erro), abre como antes.
 FALTANDO=""

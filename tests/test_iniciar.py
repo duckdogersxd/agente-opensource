@@ -204,3 +204,56 @@ def test_catalogo_indisponivel_nao_impede_de_abrir(tmp_path):
     # sem resposta do opencode (versão antiga, erro) não dá para validar: abre como antes
     r, _ = rodar(tmp_path, ZEN, opencode_falso(tmp_path, None))
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def abrir_privado(tmp_path, bwrap_ok=True, extra=None, privado=True):
+    """Abre de verdade (sem AGENTE_SO_MOSTRAR) com um opencode falso que imprime o ambiente recebido."""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    (bin_dir / "opencode").write_text(
+        '#!/bin/sh\necho "SEM_REDE=${AGENTE_SEM_REDE:-}"\necho "CONFIG=${OPENCODE_CONFIG_CONTENT:-}"\n'
+    )
+    (bin_dir / "bwrap").write_text(f"#!/bin/sh\nexit {0 if bwrap_ok else 1}\n")
+    for f in ("opencode", "bwrap"):
+        (bin_dir / f).chmod(0o755)
+    env = {"PATH": f"{bin_dir}:{os.environ['PATH']}", "AGENTE_SO_MOSTRAR": ""}
+    if privado:
+        env["OPENCODE_MODEL"] = "kaggle/qwen3.6-35b-a3b"
+    r, _ = rodar(tmp_path, TODAS, {**env, **(extra or {})})
+    saida = dict(linha.split("=", 1) for linha in r.stdout.splitlines() if linha.startswith(("SEM_REDE=", "CONFIG=")))
+    return r, saida
+
+
+def test_modo_privado_tira_a_rede_do_terminal_e_bloqueia_webfetch(tmp_path):
+    import json
+
+    r, s = abrir_privado(tmp_path)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert s["SEM_REDE"] == "1"
+    bloqueios = {p["resource"] for p in json.loads(s["CONFIG"])["policies"] if p["effect"] == "deny"}
+    assert {"webfetch:*", "websearch:*"} <= bloqueios
+    assert "sem rede" in r.stdout
+
+
+def test_modo_privado_sem_bwrap_avisa_e_ainda_bloqueia_webfetch(tmp_path):
+    r, s = abrir_privado(tmp_path, bwrap_ok=False)
+    assert s["SEM_REDE"] == ""
+    assert "webfetch:*" in s["CONFIG"]
+    assert "aviso" in r.stdout and "bubblewrap" in r.stdout
+
+
+def test_agente_rede_mantem_a_rede_no_modo_privado(tmp_path):
+    _, s = abrir_privado(tmp_path, extra={"AGENTE_REDE": "1"})
+    assert s == {"SEM_REDE": "", "CONFIG": ""}
+
+
+def test_fora_do_modo_privado_a_rede_continua(tmp_path):
+    _, s = abrir_privado(tmp_path, privado=False)
+    assert s == {"SEM_REDE": "", "CONFIG": ""}
+
+
+def test_modo_privado_nao_apaga_a_config_extra_do_usuario(tmp_path):
+    r, s = abrir_privado(tmp_path, extra={"OPENCODE_CONFIG_CONTENT": '{"share":"disabled"}'})
+    assert s["CONFIG"] == '{"share":"disabled"}'
+    assert s["SEM_REDE"] == "1"
+    assert "webfetch" in r.stdout  # avisa que o webfetch não foi bloqueado

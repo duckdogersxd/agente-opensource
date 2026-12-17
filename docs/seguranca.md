@@ -13,9 +13,14 @@
   e `printenv`, como camada a mais.
 - **Modo privado:** com `OPENCODE_MODEL=kaggle/...`, todas as camadas (Advisor, Rápido, Títulos, Resumos
   e Auxiliar) ficam no Kaggle, salvo as que você definir de propósito. Antes, a compactação mandava a
-  conversa inteira para a NVIDIA mesmo com a Execução no Kaggle. **O modo privado não isola a rede:**
-  as camadas não mandam a conversa para fora, mas o agente ainda pode usar `webfetch` e comandos de
-  terminal com rede (`curl`, `git push` pede confirmação). Revise o que ele propõe rodar.
+  conversa inteira para a NVIDIA mesmo com a Execução no Kaggle. **O agente também perde a rede:** os
+  comandos de terminal rodam pelo `bwrap` sem rede (`.opencode/bin/sem-rede`, ligado pelo plugin
+  `ambiente-seguro`), com o mesmo usuário e os mesmos arquivos, e `localhost` continua funcionando. O
+  `webfetch` e o `websearch` são bloqueados por policy. Só o OpenCode fala com o Kaggle. Isso vale
+  também para os comandos que você roda com `!` na sessão. Para instalar pacotes ou dar `git push`,
+  abra com `AGENTE_REDE=1 ./iniciar.sh`. Sem o `bwrap` (pacote `bubblewrap`), o `iniciar.sh` avisa e o
+  terminal continua com rede. Testado em 16/12/2026: `curl` falha ao resolver o host, `webfetch` é
+  recusado e as policies do `opencode.jsonc` continuam valendo.
 - **As chaves ficam fora do projeto**, em `~/.config/agente-chaves/` (700/600). O agente tem leitura, edição, `grep` e terminal negados nessa pasta (testado), além de `~/.kaggle`, `~/.ssh`, `~/.aws` e da configuração do OpenCode. Se um `.env` antigo aparecer na pasta do projeto, o `iniciar.sh` o move para lá.
 - Fora da pasta do projeto, o agente pergunta antes de ler ou escrever. O OpenCode 2 permite isso por padrão.
 - `git push`, `rm -rf`, `sudo`, instalações globais, `pip install`, `env` e `printenv` pedem confirmação; `curl … | sh` é bloqueado.

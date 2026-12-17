@@ -9,17 +9,22 @@
  *
  * Os scripts do projeto leem as chaves do arquivo em ~/.config/agente-chaves/, então não dependem
  * delas no ambiente.
+ *
+ * No modo privado, também tira a rede dos comandos (rede.ts).
  */
 import { Plugin } from "@opencode/plugin"
 import { limparAmbiente } from "../../lib/segredos.ts"
+import { isolarRede } from "./rede.ts"
 
 export default Plugin.define({
   id: "ambiente-seguro",
   async setup(ctx) {
     await (ctx as any).shell.hook("create.before", (e: any) => {
-      // O hook recebe o ambiente completo do comando (testado no OpenCode 2.5.1).
+      // O hook recebe o comando inteiro ({command, cwd, shell, env}) e o OpenCode o executa com o
+      // shell e o ambiente que saem daqui (testado no OpenCode 2.5.1).
       if (!e.env) e.env = { ...process.env }
       limparAmbiente(e.env)
+      isolarRede(e, process.env)
     })
   },
 })
