@@ -16,7 +16,8 @@ se o agente alterou algo fora da pasta da tarefa. Grava em bench/resultados/agen
 Cada cenário roda em bench/.trabalho/<cenario>/ (ignorado pelo git), pelo ./iniciar.sh, com as
 permissões do projeto e SEM --auto: o que pediria aprovação é recusado.
 
-Não cobre (ainda): compactação de conversa longa e recuperação de erro 429.
+429 e compactação ficam no bench/resiliencia.py, com um provedor falso (sem depender da sorte com
+os limites dos provedores reais).
 
 Uso:
   python3 bench/benchmark_agente.py                          # modelo escolhido pelo iniciar.sh

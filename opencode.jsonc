@@ -65,7 +65,7 @@
   },
 
   // Níveis de modelo (definidos pelo ./iniciar.sh; veja bench/resultados/):
-  //   OPENCODE_STRONG_MODEL  raciocínio difícil: plan, revisor, raciocinio, /pensar  (camada ADVISOR)
+  //   OPENCODE_STRONG_MODEL  raciocínio difícil: plan, planejador, revisor, raciocinio, /pensar (ADVISOR)
   //   OPENCODE_MODEL         execução: build, testador                               (camada EXEC)
   //   OPENCODE_FAST_MODEL    tarefas simples: rapido                                  (camada EXEC)
   //   OPENCODE_AUX_MODEL     buscas: explore (Kaggle quando no ar)                   (camada AUX)
