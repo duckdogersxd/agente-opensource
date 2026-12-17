@@ -8,6 +8,12 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- `/planejar` cria uma spec com critérios de aceite verificáveis (`spec.md`) e as tarefas ligadas a
+  eles (`tarefas.md`) em `.opencode/plans/<tarefa>/`; `/executar-plano` confere cada critério no fim
+  e `/entregar` arquiva o plano em `.opencode/plans/arquivo/` junto com o commit. Planos de arquivo
+  único continuam funcionando.
+- Agente `planejador` para o `/planejar`: o `plan` embutido do OpenCode é mandado gravar planos em
+  `~/.opencode/plan` (fora do projeto), e o `/planejar` antigo ficava sem conseguir salvar o plano.
 - Plugin `verificar-edicao`: depois de cada `edit`/`write` em Python ou shell, roda `ruff check` ou
   `shellcheck` e anexa os problemas ao resultado, para o modelo corrigir no mesmo passo (o OpenCode
   2.5.1 aceita `lsp` na configuração, mas não inicia o servidor).
@@ -17,7 +23,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - O `./iniciar.sh` confere os modelos escolhidos no catálogo do OpenCode (com as chaves do ambiente)
   e, se algum sumiu, diz qual e em que camada, em vez de abrir com um modelo inexistente. A consulta
   roda em paralelo com o teste do Kaggle; `AGENTE_SEM_VALIDAR=1` pula.
-- Os planos antigos em `.opencode/plans/` estão marcados como histórico; o de orquestração prometia um
+- Os planos antigos estão marcados como histórico (e foram para `.opencode/plans/arquivo/`); o de orquestração prometia um
   fallback automático entre provedores que não existe.
 - README: a limitação de LSP ficou mais precisa.
 - Sessão parada em "compactando": o resumo ia para a NVIDIA, que às vezes para de mandar a resposta no

@@ -118,3 +118,28 @@ def test_entregar_e_executar_plano_nunca_publicam_sozinhos():
     assert '"sim" explícito' in entregar and "nunca faça push para `main`" in entregar
     assert "**Nunca** faça commit, push" in executar
     assert "Até 3 tentativas por passo" in executar
+
+
+def test_fluxo_de_spec_liga_planejar_executar_e_entregar():
+    """Spec com critérios de aceite verificáveis, conferidos no fim e arquivados na entrega."""
+    planejar = (ROOT / ".opencode/commands/planejar.md").read_text()
+    executar = (ROOT / ".opencode/commands/executar-plano.md").read_text()
+    entregar = (ROOT / ".opencode/commands/entregar.md").read_text()
+    assert "spec.md" in planejar and "tarefas.md" in planejar
+    assert "**CA1**" in planejar and "Verificar:" in planejar and "atende: CA1" in planejar
+    assert "Verificação final" in executar and "critérios de aceite" in executar
+    assert "formato antigo" in executar  # planos de arquivo único continuam funcionando
+    assert ".opencode/plans/arquivo/" in entregar
+
+    # agente próprio: o "plan" embutido é mandado gravar em ~/.opencode/plan, fora do projeto
+    assert "agent: planejador" in planejar
+
+
+def test_planejador_so_escreve_planos(config):
+    planejador = config["agents"]["planejador"]
+    assert planejador["model"] == "{env:OPENCODE_STRONG_MODEL}"
+    # a última regra que casa vence: nega tudo e libera só a pasta de planos (o * alcança subpastas)
+    assert planejador["permissions"] == [
+        {"action": "edit", "resource": "*", "effect": "deny"},
+        {"action": "edit", "resource": ".opencode/plans/*", "effect": "allow"},
+    ]

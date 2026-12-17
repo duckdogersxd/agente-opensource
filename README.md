@@ -72,12 +72,12 @@ Dentro do OpenCode:
 
 | Comando | O que faz |
 |---|---|
-| `/planejar <tarefa>` | Cria um plano em `.opencode/plans/` e espera sua aprovação antes de editar |
+| `/planejar <tarefa>` | Cria a spec (objetivo e critérios de aceite verificáveis) e as tarefas em `.opencode/plans/<tarefa>/` e espera sua aprovação antes de editar |
 | `/pensar <tarefa>` | Resolve a tarefa no modelo Advisor (mais forte, mais lento) |
 | `/revisar [alvo]` | Revisa o diff atual procurando bugs e falhas de segurança, sem editar |
 | `/testar <alvo>` | Escreve e roda testes com `pytest` |
-| `/executar-plano [plano]` | Executa um plano aprovado passo a passo, rodando `make check` a cada passo (até 3 tentativas; para em dúvida; nunca faz commit) |
-| `/entregar` | Verifica, chama o revisor, resume o diff e propõe commit e PR; só faz commit com o seu "sim" |
+| `/executar-plano [plano]` | Executa as tarefas de um plano aprovado, rodando `make check` a cada uma (até 3 tentativas; para em dúvida; nunca faz commit), e no fim confere cada critério de aceite |
+| `/entregar` | Verifica, chama o revisor, confere o plano, resume o diff e propõe commit, PR e o arquivamento do plano; só faz commit com o seu "sim" |
 | `/uso [horas]` | Requisições, erros 429/5xx, latência, tokens, cache e limite restante por provedor (registro local) |
 | `/models` | Troca o modelo da sessão (por exemplo, quando um provedor gratuito esgota) |
 | `/undo` e `/redo` | Desfaz e refaz a última resposta, inclusive os arquivos editados (não desfaz comandos de terminal) |
@@ -109,7 +109,7 @@ python3 kaggle_llm.py status    # estado e saúde da URL
 
 | Camada | Modelo | Usada por | Por quê |
 |---|---|---|---|
-| Advisor | Zen `deepseek-v4.1-flash-free` | `plan`, `revisor`, `raciocinio`, `/pensar` | Intelligence Index 41, Terminal-Bench 4.1 53%, ~240 tok/s, pesos abertos (MIT); acertou as armadilhas do nosso benchmark |
+| Advisor | Zen `deepseek-v4.1-flash-free` | `plan`, `planejador`, `revisor`, `raciocinio`, `/pensar` | Intelligence Index 41, Terminal-Bench 4.1 53%, ~240 tok/s, pesos abertos (MIT); acertou as armadilhas do nosso benchmark |
 | Execução | Zen `deepseek-v4.1-flash-free` | `build`, `testador` | idem; 65% de reaproveitamento de cache num trabalho real |
 | Rápido | Cerebras `qwen-3.8-27b` | `rapido` | 3/3 · 3/4 · 4/4 no benchmark, ~950 tok/s, ~216 milhões de tokens/dia grátis |
 | Auxiliar | Kaggle `qwen3.6-35b-a3b` ou o rápido | `explore` | privado, não gasta cota de API |

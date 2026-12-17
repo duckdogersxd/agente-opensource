@@ -23,7 +23,7 @@ OpenCode Zen, NVIDIA, OpenRouter, Cerebras, Google, Z.AI e Groq.
 
 | Camada | Com chave do Zen | Só com chave da NVIDIA | Usada por |
 |---|---|---|---|
-| Advisor | `opencode/deepseek-v4.1-flash-free` | `nvidia/stepfun-ai/step-5-preview` | `plan`, `revisor`, `raciocinio`, `/pensar` |
+| Advisor | `opencode/deepseek-v4.1-flash-free` | `nvidia/stepfun-ai/step-5-preview` | `plan`, `planejador`, `revisor`, `raciocinio`, `/pensar` |
 | Execução | `opencode/deepseek-v4.1-flash-free` | `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` | `build`, `testador` |
 | Rápido | Cerebras `qwen-3.8-27b` (com chave da Cerebras), senão NVIDIA `nemotron-3.5-lightning-30b-a3b` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` | `rapido` |
 | Auxiliar | Kaggle (se no ar) ou o rápido | idem | `explore` |

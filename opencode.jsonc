@@ -82,6 +82,18 @@
         { "action": "edit", "resource": ".opencode/plans/*", "effect": "allow" }
       ]
     },
+    // Agente do /planejar. O "plan" embutido recebe do OpenCode a instrução de gravar planos em
+    // ~/.opencode/plan (fora do projeto), o que conflita com a spec em .opencode/plans/<tarefa>/.
+    "planejador": {
+      "mode": "primary",
+      "description": "Explora o código e escreve a spec (critérios de aceite) e as tarefas em .opencode/plans/, sem editar mais nada.",
+      "model": "{env:OPENCODE_STRONG_MODEL}",
+      "system": "Você planeja mudanças antes da implementação. Leia o código necessário e escreva o plano só em .opencode/plans/<nome>/ (spec.md e tarefas.md), na pasta do projeto. Não edite nenhum outro arquivo nem rode comandos que alterem o repositório; a implementação é feita depois, por outro agente.",
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": ".opencode/plans/*", "effect": "allow" }
+      ]
+    },
     "raciocinio": {
       "mode": "subagent",
       "description": "Modelo mais forte e mais lento. Use para problemas que exigem raciocínio cuidadoso: algoritmos, lógica com várias condições, bugs sutis, concorrência, segurança, decisões de arquitetura. Passe o contexto necessário (trechos de código, erro, objetivo); ele devolve a análise e a recomendação, sem editar arquivos.",

@@ -38,9 +38,11 @@ Responda e escreva comentários em português do Brasil.
 
 1. **Entenda antes de mudar.** Leia os arquivos envolvidos e diga o que encontrou. Em código que
    você não conhece, comece pelo mapa (`python3 scripts/mapa_repo.py`).
-2. **Planeje tarefas com mais de um arquivo ou mais de ~30 linhas** em `.opencode/plans/<tarefa>.md`
-   (objetivo, arquivos, passos, como verificar, riscos) e espere aprovação. Use `/planejar`; o
-   usuário executa com `/executar-plano` e entrega com `/entregar`.
+2. **Planeje tarefas com mais de um arquivo ou mais de ~30 linhas** com `/planejar`: ele cria
+   `.opencode/plans/<tarefa>/spec.md` (objetivo e critérios de aceite, cada um com o comando que o
+   verifica) e `tarefas.md` (passos pequenos ligados aos critérios), e espera aprovação. O usuário
+   executa com `/executar-plano` (que confere cada critério no fim) e entrega com `/entregar` (que
+   arquiva o plano em `.opencode/plans/arquivo/`). O que está em `arquivo/` é histórico.
 3. **Mudanças pequenas e verificáveis.** Um passo por vez; rode `make check` depois de cada um.
 4. **Pare e pergunte** quando o pedido for ambíguo, mudar o escopo ou um comando falhar duas vezes.
 5. **Ao terminar,** resuma o que mudou, o que foi verificado e o que ficou pendente.
@@ -70,7 +72,7 @@ Isso é o escopo; recursos extras não são. Escolha a primeira opção que reso
 
 | Camada | Variável | Usada por | Modelo padrão (chaves Zen + NVIDIA) |
 |---|---|---|---|
-| Advisor | `OPENCODE_STRONG_MODEL` | `plan`, `revisor`, `raciocinio`, `/pensar` | Zen `deepseek-v4.1-flash-free` |
+| Advisor | `OPENCODE_STRONG_MODEL` | `plan`, `planejador`, `revisor`, `raciocinio`, `/pensar` | Zen `deepseek-v4.1-flash-free` |
 | Execução | `OPENCODE_MODEL` | `build`, `testador` | Zen `deepseek-v4.1-flash-free` |
 | Rápido | `OPENCODE_FAST_MODEL` | `rapido` | Cerebras `qwen-3.8-27b` |
 | Auxiliar | `OPENCODE_AUX_MODEL` | `explore` | Kaggle (se no ar) ou o rápido |
