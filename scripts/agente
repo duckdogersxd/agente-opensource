@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# agente: abre o agente-opensource em qualquer projeto (instalado em ~/.local/bin por `make install`).
+#
+#   agente [pasta]            abre o OpenCode na pasta (padrão: a atual)
+#   agente run "<mensagem>"   roda uma tarefa sem interface na pasta atual
+#   agente init [pasta]       cria um AGENTS.md inicial no projeto (não sobrescreve)
+#   agente doctor             diagnóstico de chaves, provedores e erros recentes, sem segredos
+#   agente modelos            mostra o modelo de cada camada e sai
+#
+# A configuração, os plugins, os comandos e as skills vêm deste repositório; as chaves, de
+# ~/.config/agente-chaves/.env. Nada é copiado para o projeto (só o AGENTS.md, se você pedir).
+set -euo pipefail
+REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+
+case "${1:-}" in
+  run)
+    AGENTE_PROJETO="$PWD" exec "$REPO/iniciar.sh" "$@"
+    ;;
+  init)
+    shift
+    exec python3 "$REPO/scripts/agente_init.py" "${1:-.}"
+    ;;
+  doctor)
+    shift
+    exec python3 "$REPO/scripts/diagnosticar.py" "$@"
+    ;;
+  modelos)
+    AGENTE_SO_MOSTRAR=1 exec "$REPO/iniciar.sh"
+    ;;
+  -h | --help | help)
+    sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+  *)
+    pasta="${1:-$PWD}"
+    [ $# -gt 0 ] && shift
+    if [ ! -d "$pasta" ]; then
+      echo "Pasta não encontrada: $pasta (veja: agente --help)" >&2
+      exit 1
+    fi
+    AGENTE_PROJETO="$(cd "$pasta" && pwd)" exec "$REPO/iniciar.sh" "$@"
+    ;;
+esac

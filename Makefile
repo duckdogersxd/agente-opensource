@@ -1,7 +1,7 @@
 VENV ?= .venv
 PY := $(VENV)/bin/python
 
-.PHONY: help venv lint format test check diagnostico acompanhar
+.PHONY: help venv install uninstall lint format test check diagnostico acompanhar resiliencia memorias
 
 help: ## Mostra os comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -10,10 +10,16 @@ venv: ## Cria o ambiente de desenvolvimento
 	python3 -m venv $(VENV)
 	$(PY) -m pip install -q pytest ruff pre-commit shellcheck-py
 
+install: venv ## Instala o comando `agente` (~/.local/bin) e prepara a pasta de chaves
+	python3 scripts/instalar.py
+
+uninstall: ## Tira o comando `agente` (as chaves ficam)
+	python3 scripts/instalar.py --remover
+
 lint: ## Lint de Python e shell
 	$(VENV)/bin/ruff check .
 	$(VENV)/bin/ruff format --check .
-	$(VENV)/bin/shellcheck iniciar.sh scripts/*.sh .opencode/bin/*
+	$(VENV)/bin/shellcheck iniciar.sh scripts/*.sh scripts/agente .opencode/bin/*
 
 format: ## Formata o código Python
 	$(VENV)/bin/ruff format .

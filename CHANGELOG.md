@@ -8,6 +8,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Instalador: `make install` confere as dependências, prepara a pasta de chaves (com o `.env` para
+  preencher) e cria o comando `agente` em `~/.local/bin`. `agente [pasta]`, `agente run`, `agente init`
+  (AGENTS.md inicial com o comando de verificação detectado), `agente doctor` e `agente modelos`. A
+  configuração, os plugins e os comandos deste repositório valem em qualquer projeto, sem copiar nada
+  (`AGENTE_PROJETO` no `iniciar.sh`).
 - Memória: recusa texto quase igual a outro do mesmo escopo (`substitui` atualiza a antiga),
   `validade_dias` para fatos temporários (as vencidas somem e são apagadas), idade das antigas no
   contexto ("há 3 meses") e `make memorias` para ver ou exportar tudo em Markdown.

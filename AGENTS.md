@@ -7,7 +7,7 @@ Responda e escreva comentários em português do Brasil.
 
 - Tudo de uma vez (lint + testes): `make check`
 - Testes: `python3 -m pytest -q` e, para os plugins, `node --test 'tests/plugins/*.test.ts'` (Node 22.18+)
-- Lint e formatação: `ruff check .` e `ruff format --check .`; shell: `shellcheck iniciar.sh scripts/*.sh .opencode/bin/*`
+- Lint e formatação: `ruff check .` e `ruff format --check .`; shell: `shellcheck iniciar.sh scripts/*.sh scripts/agente .opencode/bin/*`
 - Ver os modelos escolhidos sem abrir o OpenCode: `AGENTE_SO_MOSTRAR=1 ./iniciar.sh`
 - Ver passo a passo o contexto, os resumos, as trocas de modelo e os limites: `python3 scripts/acompanhar.py`
   (fluxo explicado em `docs/contexto.md`)
@@ -21,7 +21,9 @@ Responda e escreva comentários em português do Brasil.
 
 ## Estrutura
 
-- `iniciar.sh`: escolhe os modelos por camada e abre o OpenCode.
+- `iniciar.sh`: escolhe os modelos por camada e abre o OpenCode (em outro projeto com `AGENTE_PROJETO`).
+- `scripts/agente`: o comando `agente` (instalado por `make install`, via `scripts/instalar.py`);
+  `agente init` usa `modelos/AGENTS.modelo.md`.
 - `opencode.jsonc`: provedor `kaggle`, agentes, comandos, permissões e compaction (OpenCode 2).
 - `kaggle_llm.py`: CLI local do servidor no Kaggle (só biblioteca padrão + CLI `kaggle`).
 - `kaggle/servidor_llm.py`: modelo do script que roda no Kaggle; o marcador da linha `CONFIG` é
