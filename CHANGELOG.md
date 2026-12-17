@@ -8,6 +8,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Orçamento e alertas de uso: `AGENTE_ORCAMENTO=opencode=5M,cerebras=100M` (tokens por dia) no `.env`
+  das chaves. O `/uso` ganhou a seção "Alertas" (orçamento perto ou excedido, limite do provedor
+  abaixo de 10%, 3+ novas tentativas na última hora) e o orçamento do dia; o `make acompanhar` mostra
+  ORÇAMENTO ao cruzar 80% e 100%; ao estourar, o agente avisa o usuário na sessão. `make uso-csv`
+  exporta o registro em CSV.
 - Instalador: `make install` confere as dependências, prepara a pasta de chaves (com o `.env` para
   preencher) e cria o comando `agente` em `~/.local/bin`. `agente [pasta]`, `agente run`, `agente init`
   (AGENTS.md inicial com o comando de verificação detectado), `agente doctor` e `agente modelos`. A

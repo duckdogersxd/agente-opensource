@@ -221,3 +221,42 @@ def test_historico_respeita_a_janela(tmp_path):
     arq.write_text("\n".join(json.dumps(r) for r in [passo("09:00:00", 1000, 0), passo("10:00:00", 2000, 0)]) + "\n")
     linhas = a.historico(arq, desde_ms=t("09:30:00"), narrador=a.Narrador())
     assert len(linhas) == 1 and linhas[0].startswith("10:00:00")
+
+
+def test_orcamento_avisa_uma_vez_em_80_e_em_100_por_dia_em_todas_as_sessoes():
+    regs = [
+        passo("09:00:00", 40_000, 0, saida=0, sessao="ses_a"),
+        passo("10:00:00", 45_000, 0, saida=0, sessao="ses_b"),  # 85k: passa de 80%
+        passo("11:00:00", 1_000, 0, saida=0, sessao="ses_b"),  # não repete
+        passo("12:00:00", 20_000, 0, saida=0, sessao="ses_a"),  # 106k: excedido
+    ]
+    alertas = [linha for linha in narrar(regs, sessao="ses_a", orcamento={"opencode": 100_000}) if "ORÇAMENTO" in linha]
+    assert alertas == [
+        "10:00:00 ORÇAMENTO opencode: 85k de 100k tokens hoje (85%): perto do fim",
+        "12:00:00 ORÇAMENTO opencode: 106k de 100k tokens hoje (106%): excedido",
+    ]
+    # outro dia recomeça a contagem (e os avisos); provedor sem orçamento não gera alerta
+    amanha = {**passo("09:00:00", 90_000, 0, saida=0), "t": t("09:00:00") + 86_400_000}
+    n = a.Narrador(orcamento={"opencode": 100_000})
+    for r in regs:
+        n.narrar(r)
+    assert [linha for linha in n.narrar(amanha) if "ORÇAMENTO" in linha] == [
+        "09:00:00 ORÇAMENTO opencode: 90k de 100k tokens hoje (90%): perto do fim"
+    ]
+    assert not [
+        linha
+        for linha in narrar([passo("09:00:00", 999_999, 0, modelo=CEREBRAS)], orcamento={"opencode": 1})
+        if "ORÇAMENTO" in linha
+    ]
+
+
+def test_ler_orcamento_do_ambiente_ou_so_da_linha_do_env(tmp_path, monkeypatch):
+    assert a.ler_orcamento("opencode=5M, cerebras=200k, ruim, x=0") == {"opencode": 5_000_000, "cerebras": 200_000}
+    env = tmp_path / ".env"
+    env.write_text("NVIDIA_API_KEY=valor\nAGENTE_ORCAMENTO='groq=1k'\n")
+    monkeypatch.delenv("AGENTE_ORCAMENTO", raising=False)
+    assert a.orcamento_configurado(env) == {"groq": 1000}
+    monkeypatch.setenv("AGENTE_ORCAMENTO", "nvidia=2M")
+    assert a.orcamento_configurado(env) == {"nvidia": 2_000_000}
+    monkeypatch.delenv("AGENTE_ORCAMENTO")
+    assert a.orcamento_configurado(tmp_path / "nao-existe") == {}

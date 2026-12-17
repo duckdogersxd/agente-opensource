@@ -1,6 +1,21 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { arquivosDeUso, cabecalhosDeLimite, eventoDeCompactacao, hostDe, lerLinhas, mapaDeLimites, mensagemSegura, type Registro, resumir } from "../../.opencode/plugins/uso/resumo.ts"
+import {
+  alertas,
+  arquivosDeUso,
+  avisoDeOrcamento,
+  cabecalhosDeLimite,
+  eventoDeCompactacao,
+  hostDe,
+  inicioDoDia,
+  lerLinhas,
+  lerOrcamento,
+  mapaDeLimites,
+  mensagemSegura,
+  type Registro,
+  resumir,
+  tokensHoje,
+} from "../../.opencode/plugins/uso/resumo.ts"
 
 const H = 3_600_000
 
@@ -128,4 +143,73 @@ test("eventoDeCompactacao grava início, fim e falha, mas não cada pedaço do r
   assert.equal(eventoDeCompactacao("session.compaction.delta"), false)
   assert.equal(eventoDeCompactacao("session.step.ended"), false)
   assert.equal(eventoDeCompactacao(undefined), false)
+})
+
+test("lerOrcamento aceita k e M e ignora itens inválidos", () => {
+  assert.deepEqual(
+    [...lerOrcamento("opencode=5M, cerebras = 200k,groq=1000, nvidia=abc, =3, zai=0, x=1.5M")],
+    [
+      ["opencode", 5_000_000],
+      ["cerebras", 200_000],
+      ["groq", 1000],
+      ["x", 1_500_000],
+    ],
+  )
+  assert.equal(lerOrcamento(undefined).size, 0)
+})
+
+const AGORA = new Date(2026, 11, 16, 15, 0, 0).getTime()
+const passo = (t: number, provedor: string, entrada: number, cacheLido = 0, saida = 0): Registro => ({
+  tipo: "passo",
+  t,
+  provedor,
+  modelo: "m",
+  entrada,
+  saida,
+  raciocinio: 0,
+  cacheLido,
+})
+
+test("tokensHoje soma entrada, cache e saída só a partir da meia-noite local", () => {
+  const ontem = inicioDoDia(AGORA) - 1
+  const regs = [passo(ontem, "opencode", 9_999_999), passo(AGORA - 1000, "opencode", 100, 800, 50), passo(AGORA, "cerebras", 10)]
+  assert.deepEqual([...tokensHoje(regs, AGORA)], [
+    ["opencode", 950],
+    ["cerebras", 10],
+  ])
+})
+
+test("alertas: orçamento perto e excedido, limite do provedor no fim e retries em sequência", () => {
+  const regs: Registro[] = [
+    passo(AGORA - 1000, "opencode", 4_200_000),
+    passo(AGORA - 1000, "cerebras", 2_000_000),
+    {
+      tipo: "requisicao",
+      t: AGORA - 500,
+      provedor: "groq",
+      status: 200,
+      limites: { "x-ratelimit-limit-requests": "1000", "x-ratelimit-remaining-requests": "40", "x-ratelimit-reset-requests": "2m" },
+    },
+    ...[1, 2, 3].map((i): Registro => ({ tipo: "retry", t: AGORA - i * 60_000, provedor: "opencode", status: 503 })),
+    { tipo: "retry", t: AGORA - 2 * 3_600_000, provedor: "nvidia", status: 429 },
+  ]
+  const a = alertas(regs, lerOrcamento("opencode=5M,cerebras=1M,nvidia=10M"), AGORA)
+  assert.deepEqual(a, [
+    "opencode: 4.2M de 5.0M tokens hoje (84%): perto do orçamento",
+    "cerebras: 2.0M de 1.0M tokens hoje (200%): orçamento excedido",
+    "groq: restam 40 de 1000 requisições no período (renova em 2m)",
+    "opencode: 3 novas tentativas na última hora (veja os erros abaixo; se continuar, troque com /models)",
+  ])
+  assert.deepEqual(alertas([], new Map(), AGORA), [])
+})
+
+test("avisoDeOrcamento só aparece com orçamento excedido e o resumo mostra o orçamento do dia", () => {
+  const regs = [passo(AGORA - 1000, "cerebras", 2_000_000)]
+  assert.equal(avisoDeOrcamento(regs, lerOrcamento("cerebras=5M"), AGORA), undefined)
+  const aviso = avisoDeOrcamento(regs, lerOrcamento("cerebras=1M"), AGORA) ?? ""
+  assert.match(aviso, /^<orcamento>/)
+  assert.match(aviso, /cerebras \(1.0M\)/)
+  const r = resumir(regs, AGORA - 3_600_000, AGORA, lerOrcamento("cerebras=1M"))
+  assert.ok(r.startsWith("Alertas:\n- cerebras: 2.0M de 1.0M tokens hoje (200%): orçamento excedido"), r)
+  assert.match(r, /Orçamento de hoje \(AGENTE_ORCAMENTO\):\n- cerebras: 2.0M de 1.0M tokens \(200%\)/)
 })

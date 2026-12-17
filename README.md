@@ -85,7 +85,7 @@ Dentro do OpenCode:
 | `/testar <alvo>` | Escreve e roda testes com `pytest` |
 | `/executar-plano [plano]` | Executa as tarefas de um plano aprovado, rodando `make check` a cada uma (até 3 tentativas; para em dúvida; nunca faz commit), e no fim confere cada critério de aceite |
 | `/entregar` | Verifica, chama o revisor, confere o plano, resume o diff e propõe commit, PR e o arquivamento do plano; só faz commit com o seu "sim" |
-| `/uso [horas]` | Requisições, erros 429/5xx, latência, tokens, cache e limite restante por provedor (registro local) |
+| `/uso [horas]` | Alertas (orçamento, limite do provedor no fim, novas tentativas em sequência), requisições, erros 429/5xx, latência, tokens, cache e limite restante por provedor (registro local). Com `AGENTE_ORCAMENTO=opencode=5M,...` no `.env` das chaves, mostra o orçamento do dia e o agente avisa quando estourar; `make uso-csv` exporta tudo em CSV |
 | `/models` | Troca o modelo da sessão (por exemplo, quando um provedor gratuito esgota) |
 | `/undo` e `/redo` | Desfaz e refaz a última resposta, inclusive os arquivos editados (não desfaz comandos de terminal) |
 | `/compact` | Resume a conversa agora, para liberar contexto |
