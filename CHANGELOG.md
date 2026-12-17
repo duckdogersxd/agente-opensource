@@ -24,6 +24,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   `shellcheck` e anexa os problemas ao resultado, para o modelo corrigir no mesmo passo (o OpenCode
   2.5.1 aceita `lsp` na configuração, mas não inicia o servidor).
 
+### Documentação
+
+- `docs/provedores.md`: avaliação do gateway de fallback (claude-code-router, LiteLLM) e por que foi
+  adiado: o DeepSeek gratuito do Zen não passa por gateway e todas as falhas registradas foram no Zen.
+
 ### Corrigido
 
 - O `./iniciar.sh` confere os modelos escolhidos no catálogo do OpenCode (com as chaves do ambiente)
