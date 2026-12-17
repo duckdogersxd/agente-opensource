@@ -8,6 +8,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- `bench/resiliencia.py` (`make resiliencia`): roda o OpenCode real contra um provedor falso local
+  (`bench/provedor_falso.py`), sem rede e sem chave, e confere 429 (esperas do `retry-429`),
+  compactação e resumo fora do modelo de títulos que o OpenCode exige (a compactação falha).
 - `/planejar` cria uma spec com critérios de aceite verificáveis (`spec.md`) e as tarefas ligadas a
   eles (`tarefas.md`) em `.opencode/plans/<tarefa>/`; `/executar-plano` confere cada critério no fim
   e `/entregar` arquiva o plano em `.opencode/plans/arquivo/` junto com o commit. Planos de arquivo

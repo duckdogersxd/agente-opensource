@@ -56,7 +56,12 @@ públicos de agente e com o nosso benchmark de agente:
 `python3 bench/benchmark_agente.py [--modelos provedor/modelo,...] [--cenarios ...]`. Ele roda o OpenCode
 de verdade em quatro tarefas de várias etapas (corrigir bug, implementar com testes ocultos, renomear em
 vários arquivos, contar num arquivo de ~30 mil tokens) e mede acerto, tempo, passos, tokens e cache.
-Ainda não cobre compactação nem recuperação de erro 429.
+
+**Resiliência do harness:** `python3 bench/resiliencia.py` (ou `make resiliencia`) roda o OpenCode de
+verdade contra um provedor falso local (`bench/provedor_falso.py`), sem rede e sem chave, e confere o
+429 (o `retry-429` espera 15 s, depois 30 s, e a tarefa termina), a compactação (resume e continua) e
+o que acontece quando o resumo não segue o modelo de títulos que o OpenCode exige (a compactação falha).
+Resultado de 16/12/2026: os 5 cenários como esperado ([resultados](../bench/resultados/)).
 
 Primeira rodada (16/12/2026, [`bench/resultados/agente-*`](../bench/resultados/)):
 

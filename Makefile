@@ -28,5 +28,8 @@ check: lint test ## Lint + testes (o mesmo que a CI)
 diagnostico: ## Relatório para investigar erros, sem segredos (SESSAO=<id> de `opencode session list`)
 	python3 scripts/diagnosticar.py $(if $(SESSAO),--sessao $(SESSAO))
 
+resiliencia: ## Testa 429 e compactação no OpenCode real com um provedor falso (sem rede, ~2 min)
+	python3 bench/resiliencia.py
+
 acompanhar: ## Mostra ao vivo contexto, resumos, trocas de modelo e limites (SESSAO=<id> opcional)
 	python3 scripts/acompanhar.py $(if $(SESSAO),--sessao $(SESSAO))

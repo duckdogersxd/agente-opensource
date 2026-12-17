@@ -33,7 +33,12 @@ de resumo (`OPENCODE_COMPACTION_MODEL`, por padrão o mesmo da execução).
 5. Se o provedor recusar um pedido por ser grande demais, o OpenCode resume e tenta de novo. O log
    registra isso como "provider rejected the request as too long; compacting".
 
-6. Se o resumo travar (o provedor para de mandar a resposta), o OpenCode desiste depois de 90 s sem
+6. O OpenCode exige que o resumo siga o modelo de títulos dele (`## Objective`, `## Work State`,
+   `## Next Move`...). Se o modelo de resumo responder em outro formato, o OpenCode pede de novo uma
+   vez e depois a compactação falha ("Compaction summary did not match the required template") e a
+   sessão para. Modelos pequenos (como os do Kaggle) podem cair nisso; o `bench/resiliencia.py`
+   reproduz o caso.
+7. Se o resumo travar (o provedor para de mandar a resposta), o OpenCode desiste depois de 90 s sem
    dados (`chunkTimeout` em `opencode.jsonc`; o padrão dele é 15 min) e tenta de novo. O `acompanhar`
    mostra `ERRO o resumo falhou ou foi interrompido depois de N s`. Se insistir, use `/compact` ou troque
    de modelo com `/models`.
