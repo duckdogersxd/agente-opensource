@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agente: abre o agente-opensource em qualquer projeto (instalado em ~/.local/bin por `make install`).
+# agente: abre o agente-opensource em qualquer projeto (instalado em ~/.local/bin pelo ./instalar.sh).
 #
 #   agente [pasta]            abre o OpenCode na pasta (padrão: a atual)
 #   agente run [-C pasta] "<mensagem>"

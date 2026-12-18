@@ -119,11 +119,14 @@ echo "Auxiliar:  $OPENCODE_AUX_MODEL"
 # python3 -c "open(...)" passava por elas (visto num teste real). AGENTE_SEM_ISOLAMENTO=1 desliga;
 # AGENTE_GRAVAVEL=/pasta1:/pasta2 libera mais pastas.
 if [ -z "${AGENTE_SEM_ISOLAMENTO:-}" ] && [ "$(uname -s)" = Linux ]; then
-  if command -v bwrap >/dev/null 2>&1 && bwrap --ro-bind / / --dev-bind /dev /dev true 2>/dev/null; then
+  if ! command -v bwrap >/dev/null 2>&1; then
+    echo "(aviso: sem o bwrap, o terminal do agente pode gravar fora do projeto; instale o pacote bubblewrap)"
+  elif bwrap --ro-bind / / --dev-bind /dev /dev true 2>/dev/null; then
     export AGENTE_ISOLAR_ARQUIVOS=1
     echo "(terminal do agente grava só no projeto, em /tmp e nos caches; AGENTE_SEM_ISOLAMENTO=1 libera)"
   else
-    echo "(aviso: sem o bwrap, o terminal do agente pode gravar fora do projeto; instale o pacote bubblewrap)"
+    echo "(aviso: o bwrap está instalado, mas este sistema não deixa usá-lo, como dentro de um contêiner;"
+    echo " o terminal do agente pode gravar fora do projeto)"
   fi
 fi
 

@@ -229,11 +229,11 @@ def test_isolamento_de_arquivos_ligado_quando_o_bwrap_funciona(tmp_path):
     assert "grava só no projeto" in r.stdout
 
 
-def test_isolamento_de_arquivos_sem_bwrap_avisa_e_abre(tmp_path):
+def test_isolamento_de_arquivos_com_bwrap_bloqueado_avisa_e_abre(tmp_path):
     r, s = abrir(tmp_path, bwrap_ok=False)
     assert r.returncode == 0
     assert s["ISOLAR"] == ""
-    assert "pode gravar fora do projeto" in r.stdout
+    assert "não deixa usá-lo" in r.stdout and "pode gravar fora do projeto" in r.stdout
 
 
 def test_agente_sem_isolamento_desliga_o_isolamento_de_arquivos(tmp_path):
