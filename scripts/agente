@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agente: abre o agente-opensource em qualquer projeto (instalado em ~/.local/bin por `make install`).
+# agente: abre o agente-opensource em qualquer projeto (instalado em ~/.local/bin pelo ./instalar.sh).
 #
 #   agente [pasta]            abre o OpenCode na pasta (padrão: a atual)
 #   agente run [-C pasta] "<mensagem>"
@@ -7,8 +7,8 @@
 #   agente init [pasta]       cria um AGENTS.md inicial no projeto (não sobrescreve)
 #   agente doctor             diagnóstico de chaves, provedores e erros recentes, sem segredos
 #   agente modelos            mostra o modelo de cada camada e sai
-#   agente comparar "<tarefa>" --modelos a,b [--verificar "make check"]
-#                             a mesma tarefa em vários modelos, cada um no seu git worktree
+#   agente configurar         passo a passo para criar as contas gratuitas e guardar as chaves
+#   agente atualizar          baixa a versão mais nova deste projeto e do OpenCode
 #
 # A configuração, os plugins, os comandos e as skills vêm deste repositório; as chaves, de
 # ~/.config/agente-chaves/.env. Nada é copiado para o projeto (só o AGENTS.md, se você pedir).
@@ -46,9 +46,13 @@ case "${1:-}" in
   modelos)
     AGENTE_SO_MOSTRAR=1 exec "$REPO/iniciar.sh"
     ;;
-  comparar)
+  configurar)
     shift
-    exec python3 "$REPO/bench/comparar.py" --projeto "$PWD" "$@"
+    exec python3 "$REPO/scripts/configurar.py" "$@"
+    ;;
+  atualizar)
+    git -C "$REPO" pull --ff-only
+    exec python3 "$REPO/scripts/instalar.py"
     ;;
   -h | --help | help)
     sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'

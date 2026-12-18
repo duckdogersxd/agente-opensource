@@ -14,7 +14,7 @@ CONCLUIDO. Não usa rede nem chave, não gasta cota e dá o mesmo resultado semp
 
 A CI roda este teste no OpenCode fixado em ci/opencode (job "Resiliência no OpenCode real").
 
-Grava em bench/resultados/resiliencia-*.md|json.
+Grava em bench/resultados/resiliencia-*.md|json (ignorado pelo git).
 
 Uso:
   python3 bench/resiliencia.py

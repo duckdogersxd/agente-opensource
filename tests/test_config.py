@@ -2,8 +2,6 @@
 
 from conftest import ROOT
 
-import kaggle_llm
-
 
 def test_agentes_e_camadas(config):
     agentes = config["agents"]
@@ -50,12 +48,6 @@ def test_sem_chaves_no_arquivo():
     assert "apiKey" not in texto or all("{env:" in linha for linha in texto.splitlines() if '"apiKey"' in linha), (
         "apiKey precisa vir de {env:...}"
     )
-
-
-def test_modelos_do_kaggle_batem_com_a_cli(config):
-    no_config = set(config["providers"]["kaggle"]["models"])
-    na_cli = {m["alias"] for m in kaggle_llm.MODELOS.values()}
-    assert na_cli <= no_config, na_cli - no_config
 
 
 def test_policies_bloqueiam_segredos_de_forma_definitiva(config):

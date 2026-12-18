@@ -1,38 +1,49 @@
 #!/usr/bin/env python3
-"""Instala o comando `agente` e prepara a pasta de chaves (o `make install` chama este script).
+"""Instala o comando `agente`, o OpenCode e a pasta de chaves (o ./instalar.sh chama este script).
 
-- Confere o que o agente precisa: OpenCode 2, Node 18+ (instala o OpenCode), git; e o bwrap (opcional,
-  para o modo privado sem rede).
-- Cria ~/.config/agente-chaves/ (700) e, se ainda não houver, o .env a partir do .env.example
-  (600), para você preencher. Nunca lê nem mostra valores de chaves.
+- Confere o que o agente precisa: git (obrigatório) e bwrap (recomendado, isola o terminal do agente).
+- Instala o OpenCode na versão testada (VERSAO_OPENCODE): no Linux, baixa o binário oficial do GitHub
+  e confere o SHA-256 antes de usar; se o OpenCode veio do npm, atualiza pelo npm. Antes de trocar uma
+  versão já instalada, copia o banco de sessões e recusa se houver um OpenCode aberto (a versão nova
+  migra o banco na primeira execução, e as migrações não voltam).
+- Cria ~/.config/agente-chaves/ (700) e, se ainda não houver, o .env a partir do .env.example (600).
+  Nunca lê nem mostra valores de chaves (para preencher: `agente configurar`).
 - Cria o link ~/.local/bin/agente -> scripts/agente deste repositório. Não substitui um `agente`
   que não seja deste repositório.
 
 Uso:
-  python3 scripts/instalar.py             # instala (pode rodar de novo: não estraga nada)
-  python3 scripts/instalar.py --remover   # tira o link ~/.local/bin/agente (as chaves ficam)
-  python3 scripts/instalar.py --atualizar-opencode
-      # instala a versão do OpenCode testada com este repositório (VERSAO_OPENCODE), depois de
-      # copiar o banco de sessões; recusa se houver um OpenCode aberto (a versão nova migra o banco
-      # na primeira execução, e as migrações não voltam)
+  python3 scripts/instalar.py                       # instala (pode rodar de novo: não estraga nada)
+  python3 scripts/instalar.py --remover             # tira o link ~/.local/bin/agente (as chaves ficam)
+  python3 scripts/instalar.py --atualizar-opencode  # só o OpenCode
 """
 
 import argparse
+import hashlib
+import io
 import os
+import platform
 import re
 import shutil
 import sqlite3
 import stat
 import subprocess
 import sys
+import tarfile
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LANCADOR = ROOT / "scripts" / "agente"
 # Versão em que os plugins (ganchos sem documentação), a compactação e o make resiliencia foram
-# testados. Atualize junto com ci/opencode/package.json (a CI roda a resiliência nela).
+# testados. Atualize junto com ci/opencode/package.json (a CI roda a resiliência nela) e BINARIOS.
 VERSAO_OPENCODE = "2.6.4"
+# Binários oficiais (github.com/anomalyco/opencode/releases) e o SHA-256 publicado pelo GitHub.
+BINARIOS = {
+    "x86_64": ("opencode-linux-x64.tar.gz", "df2551f1e95cb7f2a2582643303693faf09d0cda16689d5f9f7b1ff380bdd170"),
+    "aarch64": ("opencode-linux-arm64.tar.gz", "14416c34a8b777a9f4f1631eb17b6c4d075c0c7b9a715d45eb7782217437af19"),
+}
+URL_BINARIO = "https://github.com/anomalyco/opencode/releases/download/v{versao}/{arquivo}"
 
 
 def versao(cmd: list[str]) -> tuple[int, ...] | None:
@@ -49,27 +60,16 @@ def versao(cmd: list[str]) -> tuple[int, ...] | None:
 
 def conferir_dependencias() -> list[tuple[bool, str]]:
     """(ok, mensagem) para cada dependência; as obrigatórias que faltam viram ok=False."""
-    itens = []
-    oc = versao(["opencode", "--version"])
-    testada = tuple(int(x) for x in VERSAO_OPENCODE.split("."))
-    if oc:
-        msg = f"OpenCode {'.'.join(map(str, oc))}"
-        if oc < testada:
-            msg += f" (testado com o {VERSAO_OPENCODE}: make atualizar-opencode)"
-    else:
-        msg = "OpenCode não encontrado"
-    itens.append((bool(oc and oc >= (2,)), msg))
-    node = versao(["node", "--version"])
-    itens.append(
-        (
-            bool(node and node >= (18,)),
-            f"Node {'.'.join(map(str, node))}" if node else "Node não encontrado (precisa do 18 ou mais novo)",
-        )
-    )
-    itens.append((bool(shutil.which("git")), "git" if shutil.which("git") else "git não encontrado"))
+    git = shutil.which("git")
+    itens = [(bool(git), "git" if git else "git não encontrado (sudo apt install git)")]
     bwrap = shutil.which("bwrap")
     itens.append(
-        (True, "bwrap (modo privado sem rede)" if bwrap else "bwrap ausente: opcional, só para o modo privado sem rede")
+        (
+            True,
+            "bwrap (isola o terminal do agente)"
+            if bwrap
+            else "bwrap ausente: recomendado (sudo apt install bubblewrap); sem ele o terminal do agente não fica isolado",
+        )
     )
     return itens
 
@@ -83,7 +83,7 @@ def preparar_chaves(pasta: Path) -> str:
         return f"{env} já existe (não foi alterado)"
     shutil.copyfile(ROOT / ".env.example", env)
     env.chmod(stat.S_IRUSR | stat.S_IWUSR)
-    return f"criei {env} a partir do .env.example: preencha ao menos uma chave"
+    return f"criei {env} (preencha com: agente configurar)"
 
 
 def instalar_link(bin_dir: Path) -> tuple[bool, str]:
@@ -133,32 +133,69 @@ def copiar_banco(dados: Path, versao_atual: str) -> Path | None:
     return destino
 
 
-def atualizar_opencode(home: Path) -> int:
+def _baixar(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "agente-opensource-instalador"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return r.read()
+
+
+def baixar_opencode(bin_dir: Path, maquina: str, baixar=_baixar) -> Path:
+    """Baixa o binário oficial, confere o SHA-256 e o põe em bin_dir/opencode (troca atômica)."""
+    if maquina not in BINARIOS:
+        raise RuntimeError(f"processador {maquina} sem binário do OpenCode; instale com npm install -g @opencode/cli")
+    arquivo, sha = BINARIOS[maquina]
+    dados = baixar(URL_BINARIO.format(versao=VERSAO_OPENCODE, arquivo=arquivo))
+    if hashlib.sha256(dados).hexdigest() != sha:
+        raise RuntimeError("o arquivo baixado não confere com o SHA-256 esperado; nada foi instalado")
+    with tarfile.open(fileobj=io.BytesIO(dados), mode="r:gz") as tar:
+        membro = next((m for m in tar.getmembers() if m.isfile() and Path(m.name).name == "opencode"), None)
+        if membro is None:
+            raise RuntimeError("o pacote do OpenCode não tem o executável esperado")
+        conteudo = tar.extractfile(membro).read()
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    destino = bin_dir / "opencode"
+    temporario = bin_dir / ".opencode.novo"
+    temporario.write_bytes(conteudo)
+    temporario.chmod(0o755)
+    temporario.replace(destino)
+    return destino
+
+
+def instalar_opencode(home: Path) -> int:
+    """Deixa o OpenCode na versão testada. 0 se ficou (ou já estava), 1 se não deu."""
     atual = versao(["opencode", "--version"])
-    atual_txt = ".".join(map(str, atual)) if atual else "nenhuma"
+    atual_txt = ".".join(map(str, atual)) if atual else ""
     if atual_txt == VERSAO_OPENCODE:
-        print(f"O OpenCode já está no {VERSAO_OPENCODE}.")
+        print(f"OpenCode: já está no {VERSAO_OPENCODE}.")
         return 0
-    if not shutil.which("npm"):
-        print("npm não encontrado: instale o Node 18+ e rode de novo.")
+    caminho = shutil.which("opencode")
+    if atual:  # trocar de versão: nada aberto e o banco copiado
+        ps = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout
+        if pids := processos_do_opencode(ps):
+            print(f"Há OpenCode aberto (PID {', '.join(pids)}). Feche as sessões e rode de novo: a versão nova")
+            print(
+                "migra o banco de sessões na primeira execução, e uma sessão antiga aberta continuaria escrevendo nele."
+            )
+            return 1
+        dados = Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share") / "opencode"
+        if copia := copiar_banco(dados, atual_txt):
+            print(f"Cópia do banco de sessões: {copia} ({copia.stat().st_size // 2**20} MB)")
+    print(f"Instalando o OpenCode {VERSAO_OPENCODE}{f' (era {atual_txt})' if atual else ''}...")
+    if caminho and "node_modules" in str(Path(caminho).resolve()):  # veio do npm: continua pelo npm
+        r = subprocess.run(["npm", "install", "-g", f"@opencode/cli@{VERSAO_OPENCODE}", "--no-fund", "--no-audit"])
+        if r.returncode != 0:
+            print("A instalação pelo npm falhou; o banco não foi tocado.")
+            return 1
+    elif platform.system() == "Linux":
+        try:
+            destino = baixar_opencode(home / ".local" / "bin", platform.machine())
+        except (OSError, RuntimeError) as erro:
+            print(f"Não consegui instalar o OpenCode: {erro}")
+            return 1
+        print(f"OpenCode instalado em {destino} (SHA-256 conferido).")
+    else:
+        print(f"Instale o OpenCode {VERSAO_OPENCODE} com: npm install -g @opencode/cli@{VERSAO_OPENCODE}")
         return 1
-    ps = subprocess.run(["ps", "-eo", "pid=,args="], capture_output=True, text=True).stdout
-    if pids := processos_do_opencode(ps):
-        print(f"Há OpenCode aberto (PID {', '.join(pids)}). Feche as sessões e rode de novo: a versão nova")
-        print("migra o banco de sessões na primeira execução, e uma sessão antiga aberta continuaria escrevendo nele.")
-        return 1
-    dados = Path(os.environ.get("XDG_DATA_HOME") or home / ".local" / "share") / "opencode"
-    if copia := copiar_banco(dados, atual_txt):
-        print(f"Cópia do banco de sessões: {copia} ({copia.stat().st_size // 2**20} MB)")
-    print(f"Instalando o OpenCode {VERSAO_OPENCODE} (era {atual_txt})...")
-    r = subprocess.run(["npm", "install", "-g", f"@opencode/cli@{VERSAO_OPENCODE}", "--no-fund", "--no-audit"])
-    nova = versao(["opencode", "--version"])
-    if r.returncode != 0 or ".".join(map(str, nova or ())) != VERSAO_OPENCODE:
-        print("A instalação falhou; o banco não foi tocado (a cópia acima fica de reserva).")
-        return 1
-    print(
-        f"Pronto: OpenCode {VERSAO_OPENCODE}. Para voltar: npm install -g @opencode/cli@{atual_txt} e restaure a cópia."
-    )
     return 0
 
 
@@ -168,9 +205,9 @@ def main(argv=None) -> int:
     ap.add_argument("--atualizar-opencode", action="store_true", help=f"instala o OpenCode {VERSAO_OPENCODE}")
     a = ap.parse_args(argv)
     home = Path(os.environ.get("HOME", str(Path.home())))
-    if a.atualizar_opencode:
-        return atualizar_opencode(home)
     bin_dir = home / ".local" / "bin"
+    if a.atualizar_opencode:
+        return instalar_opencode(home)
     if a.remover:
         print(remover_link(bin_dir))
         return 0
@@ -180,18 +217,20 @@ def main(argv=None) -> int:
     for ok, msg in conferir_dependencias():
         print(f"  [{'ok' if ok else 'FALTA'}] {msg}")
         faltando |= not ok
+    if faltando:
+        print("\nInstale o que falta e rode de novo.")
+        return 1
     chaves = Path(os.environ.get("AGENTE_CHAVES_DIR") or home / ".config" / "agente-chaves")
     print(f"Chaves: {preparar_chaves(chaves)}")
     ok_link, msg = instalar_link(bin_dir)
     print(f"Comando: {msg}")
+    ok_opencode = os.environ.get("AGENTE_SEM_OPENCODE") == "1" or instalar_opencode(home) == 0
     if str(bin_dir) not in os.environ.get("PATH", "").split(os.pathsep):
-        print(f'  {bin_dir} não está no PATH: acrescente ao ~/.bashrc: export PATH="$HOME/.local/bin:$PATH"')
-    if faltando:
-        print("\nInstale o que falta (OpenCode: npm install -g @opencode/cli) e rode `make install` de novo.")
+        print(f"  {bin_dir} ainda não está no PATH deste terminal: feche e abra o terminal.")
+    if not (ok_link and ok_opencode):
         return 1
-    print("\nPronto. Próximos passos:\n  1. preencha as chaves no .env acima\n  2. agente modelos   (confere)")
-    print("  3. cd <seu projeto> && agente init && agente")
-    return 0 if ok_link else 1
+    print("\nPronto. Próximo passo: agente configurar   (cria as contas gratuitas e guarda as chaves)")
+    return 0
 
 
 if __name__ == "__main__":

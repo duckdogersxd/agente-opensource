@@ -16,7 +16,7 @@ const ESPERA_429_MS = [15_000, 30_000, 60_000, 120_000]
 const ESPERA_AUTH_ZEN_MS = [10_000, 20_000, 40_000, 60_000, 120_000]
 const ESPERA_5XX_MS = [5_000, 10_000, 20_000]
 
-const TROCAR = "troque de modelo com /models (por exemplo, para cerebras/qwen-3.8-27b)"
+const TROCAR = "troque de modelo com /models (por exemplo, para kilo/kilo-auto/free ou um da NVIDIA)"
 
 function agendar(esperas: number[], tentativa: number, motivo: string, desistir: string): Decisao {
   // O OpenCode chama o hook com a tentativa que vai acontecer: 2 = primeira nova tentativa.

@@ -12,4 +12,4 @@ body:
     id: proposta
     attributes:
       label: Proposta
-      description: Se for um modelo novo, inclua o resultado de `python3 bench/benchmark_modelos.py --modelos <id>`.
+      description: Se for um modelo novo, diga como ele se saiu numa tarefa real pelo agente (`agente run --model <id> "..."`).

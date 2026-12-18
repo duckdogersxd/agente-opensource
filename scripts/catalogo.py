@@ -4,7 +4,7 @@
 O ./iniciar.sh já busca o catálogo a cada abertura (para conferir os modelos das camadas) e passa o
 arquivo para cá. Este script guarda a lista dos modelos gratuitos em
 ~/.local/state/agente-opensource/catalogo.json e, quando ela muda, avisa numa linha o que entrou e o
-que saiu, com o comando do benchmark de agente para avaliar os novos. Na primeira vez só guarda.
+que saiu. Na primeira vez só guarda.
 
 Gratuito aqui: os `-free` do OpenCode Zen e do AIHubMix, os `:free` do OpenRouter e do Kilo, tudo da NVIDIA, da Cerebras e do
 Groq, os Flash e Gemma do Google AI Studio e os `glm-4.x-flash` da Z.AI (os `-flashx` e o `glm-5.3-flash` são pagos).
@@ -83,8 +83,7 @@ def aviso(novos: list[str], saiu: list[str], desde: str) -> str:
         partes.append(f"saíram: {_lista(saiu)}")
     linha = f"(catálogo gratuito mudou desde {desde}; {'; '.join(partes)}"
     if novos:
-        # O benchmark de agente roda pelo OpenCode: vale também para os gratuitos do Zen.
-        linha += f"; avalie com: python3 bench/benchmark_agente.py --modelos {','.join(novos[:3])}"
+        linha += "; experimente com /models dentro do agente"
     return linha + ")"
 
 
@@ -101,9 +100,7 @@ def detalhe(atual: list[str], novos: list[str], camadas: dict[str, str]) -> str:
             linhas.append(f"\n{p}:")
         marcas = (["NOVO"] if m in novos else []) + [f"camada {c}" for c in usados.get(m, [])]
         linhas.append(f"  {m}" + (f"  [{', '.join(marcas)}]" if marcas else ""))
-    fora = [
-        f"  {m} ({', '.join(c)})" for m, c in usados.items() if m and m not in atual and not m.startswith("kaggle/")
-    ]
+    fora = [f"  {m} ({', '.join(c)})" for m, c in usados.items() if m and m not in atual]
     if fora:
         linhas += ["", "Camadas com modelo fora da lista gratuita:", *fora]
     return f"{len(atual)} modelos gratuitos no catálogo:" + "\n".join(linhas)

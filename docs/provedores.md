@@ -1,14 +1,14 @@
 # Problemas comuns com provedores de API
 
-Comece por `make diagnostico` (`python3 scripts/diagnosticar.py`): ele mostra se cada provedor está no ar,
-os erros recentes do log do OpenCode e a causa provável dos erros desta tabela. Use
-`./scripts/verificar_chaves.sh` para ver quais chaves estão configuradas e
-`python3 scripts/testar_provedores.py` para testar cada provedor (sem expor valores de chaves).
+Comece por `agente doctor` (`python3 scripts/diagnosticar.py`): ele mostra quais chaves estão
+preenchidas, se cada provedor está no ar, os erros recentes do log do OpenCode e a causa provável dos
+erros desta tabela. `agente configurar --testar` testa cada chave com uma pergunta curta (sem expor os
+valores).
 
 | Provedor | Erro comum | Solução |
 |----------|-----------|---------|
 | **Z.AI** | `1113 Insufficient balance or no resource package` | Adicione saldo/pacote de recursos na conta Z.AI (z.ai). Mesmo com assinatura ativa, pode ser necessário recarregar separadamente. Endpoint: `https://api.z.ai/api/paas/v4` |
-| **OpenCode Zen** | `401 Invalid credential` ou `429 FreeUsageLimitError` | `401`: gere a chave em https://opencode.ai/console → API Keys e cole a chave inteira. `429 FreeUsageLimitError` numa chamada direta à API é esperado: os modelos `-free` só funcionam **dentro do OpenCode** (testado: `./iniciar.sh run --model opencode/deepseek-v4.1-flash-free` funciona). Por isso o benchmark não consegue medi-los. |
+| **OpenCode Zen** | `401 Invalid credential` ou `429 FreeUsageLimitError` | `401`: gere a chave em https://opencode.ai/console → API Keys e cole a chave inteira. `429 FreeUsageLimitError` numa chamada direta à API é esperado: os modelos `-free` só funcionam **dentro do OpenCode** (testado: `./iniciar.sh run --model opencode/deepseek-v4.1-flash-free` funciona). Por isso só dá para testá-los pelo agente. |
 | **OpenCode Zen** | `503 Account authentication is unavailable` | Instabilidade do serviço de contas do Zen (o log mostra antes `503 GET https://opencode.ai/console/api/v2/config`). Não é a sua chave nem a sessão: some sozinho em segundos ou minutos. O `retry-429` espera até ~4 min; se continuar, troque com `/models`. |
 | **OpenCode Zen** | `Reconnect OpenCode Console to continue` (`SignedOut`) | A conexão com o console caiu: rode `opencode`, use `/connect` e escolha o OpenCode, ou confira a `OPENCODE_API_KEY`. |
 | **AlibabaCloud DashScope** | `401 Incorrect API key provided` | Verifique o tipo de chave: `sk-xxx` (geral) ou `sk-sp-xxx` (Coding Plan). Use o endpoint da região correta: `https://dashscope.aliyuncs.com/compatible-mode/v1` (Beijing) ou `https://{WorkspaceId}.{regiao}.maas.aliyuncs.com/compatible-mode/v1` (outras regiões). A chave e o Base URL devem ser um par correspondente. |

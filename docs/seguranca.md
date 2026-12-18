@@ -11,16 +11,6 @@
   (`*_API_KEY`, `*_TOKEN`, `*_SECRET`, `*_PASSWORD`…) do ambiente de cada comando antes de ele rodar
   (testado: o comando vê comprimento 0, e o OpenCode segue funcionando). As policies também negam `env`
   e `printenv`, como camada a mais.
-- **Modo privado:** com `OPENCODE_MODEL=kaggle/...`, todas as camadas (Advisor, Rápido, Títulos, Resumos
-  e Auxiliar) ficam no Kaggle, salvo as que você definir de propósito. Antes, a compactação mandava a
-  conversa inteira para a NVIDIA mesmo com a Execução no Kaggle. **O agente também perde a rede:** os
-  comandos de terminal rodam pelo `bwrap` sem rede (`.opencode/bin/isolar`, ligado pelo plugin
-  `ambiente-seguro`), com o mesmo usuário e os mesmos arquivos, e `localhost` continua funcionando. O
-  `webfetch` e o `websearch` são bloqueados por policy. Só o OpenCode fala com o Kaggle. Isso vale
-  também para os comandos que você roda com `!` na sessão. Para instalar pacotes ou dar `git push`,
-  abra com `AGENTE_REDE=1 ./iniciar.sh`. Sem o `bwrap` (pacote `bubblewrap`), o `iniciar.sh` avisa e o
-  terminal continua com rede. Testado em 16/12/2026: `curl` falha ao resolver o host, `webfetch` é
-  recusado e as policies do `opencode.jsonc` continuam valendo.
 - **Terminal isolado pelo kernel** (Linux com `bwrap`, ligado por padrão): cada comando de terminal do
   agente roda pelo `.opencode/bin/isolar` com o disco só para leitura, menos o projeto (e o `.git` dele,
   mesmo num worktree), `/tmp`, `/var/tmp` e os caches de pacotes (`~/.cache`, `~/.npm`, `~/.cargo`,
@@ -49,13 +39,6 @@
 - **Registro de uso** (`.opencode/plugins/uso`): grava em `~/.local/state/agente-opensource/uso.jsonl`
   (600) só provedor, modelo, host, status, tempo, tokens e os cabeçalhos `x-ratelimit-*`. Nunca grava
   prompts, respostas, chaves nem URLs com parâmetros. Passa de 5 MB, vira `uso.jsonl.1`.
-
-**No servidor do Kaggle:**
-- O llama-server só escuta em `127.0.0.1`. O túnel exige a chave em todas as rotas `/v1`, e a chave muda a cada `up`.
-- A chave fica embutida no código do script privado do Kaggle. Ela deixa de valer quando o run termina.
-- O llama.cpp vem da release oficial `ggml-org/llama.cpp`, com o SHA-256 conferido pela API do GitHub. Se o binário não rodar na imagem do Kaggle, a mesma versão é compilada do código-fonte (~20–40 min).
-- Os termos do Kaggle permitem só uso **pessoal e não comercial**. Use como laboratório, não para atender clientes.
-- Uma conta por pessoa: não crie contas extras para somar horas.
 
 Para relatar uma vulnerabilidade, veja [SECURITY.md](../SECURITY.md).
 
