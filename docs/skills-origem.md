@@ -16,14 +16,5 @@ Para atualizar: compare com o repositório de origem e revise as mudanças antes
 
 ## Dependências (não incluídas no repositório)
 
-O projeto usa, sem copiar código: [OpenCode](https://github.com/anomalyco/opencode) (MIT),
-[llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT) e
-[cloudflared](https://github.com/cloudflare/cloudflared) (Apache-2.0), baixados das releases oficiais
-no Kaggle, e o [CLI do Kaggle](https://github.com/Kaggle/kaggle-cli) (Apache-2.0).
-
-## Ideias aproveitadas
-
-- [abdullahhsamir/kagllm](https://github.com/abdullahhsamir/kagllm) (MIT): servir GGUF com llama.cpp
-  num notebook do Kaggle e configurar agentes automaticamente.
-- [safioeddine/local-ai-hosting](https://github.com/safioeddine/local-ai-hosting): ligar o llama.cpp
-  direto à `libcuda` do Kaggle, compilar com `-j2` e as opções do túnel da Cloudflare.
+O projeto usa, sem copiar código, o [OpenCode](https://github.com/anomalyco/opencode) (MIT), baixado
+da release oficial com o SHA-256 conferido.

@@ -19,7 +19,7 @@ python3 -m venv .venv
 make check                        # lint + testes (o mesmo que a CI roda)
 ```
 
-Os testes não usam rede nem chaves reais. Testes que dependem de provedores ou do Kaggle ficam em
+Os testes não usam rede nem chaves reais. Testes que dependem de provedores ficam em
 `scripts/` e `bench/` e são rodados à mão.
 
 ## Pull requests
@@ -43,11 +43,11 @@ e depois `git fetch upstream && git rebase upstream/main`.
 
 ## Mudanças em modelos e provedores
 
-Os modelos padrão do `iniciar.sh` vêm do benchmark em `bench/`. Ao trocar um modelo:
+Os modelos padrão do `iniciar.sh` vêm de testes registrados em `docs/modelos.md`. Ao trocar um modelo:
 
-- confirme que o ID existe com `opencode models`;
-- rode `python3 bench/benchmark_modelos.py --modelos <trecho-do-id>` e anexe o resultado ao PR;
-- atualize `tests/test_iniciar.py` e a tabela de camadas do README.
+- confirme que o ID existe com `make catalogo`;
+- teste o modelo numa tarefa real pelo agente (`agente run --model <id> "..."`) e descreva no PR;
+- atualize `tests/test_iniciar.py`, `scripts/configurar.py` (se mudar o modelo de teste) e `docs/modelos.md`.
 
 ## Código de conduta
 

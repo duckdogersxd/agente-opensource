@@ -19,7 +19,6 @@ zai/glm-5.3-flashx
 zai/glm-5.4
 cerebras/qwen-3.8-27b
 amazon-bedrock/anthropic.claude
-kaggle/qwen3.6-35b-a3b
 """
 
 
@@ -39,7 +38,7 @@ def test_aviso_lista_novos_e_saidas_com_o_comando_do_benchmark():
     assert (novos, saiu) == (["c/z-free"], ["b/y"])
     linha = catalogo.aviso(novos, saiu, "10/12/2026")
     assert "desde 10/12/2026" in linha and "novos: c/z-free" in linha and "saíram: b/y" in linha
-    assert "benchmark_agente.py --modelos c/z-free" in linha
+    assert "/models" in linha
     assert catalogo.aviso([], [], "10/12/2026") == ""
     assert "e mais 2" in catalogo.aviso([f"p/m{i}" for i in range(7)], [], "x")
 

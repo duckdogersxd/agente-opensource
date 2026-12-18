@@ -23,6 +23,7 @@ def casa(tmp_path, monkeypatch):
 
 def test_instalar_cria_chaves_e_link_e_pode_rodar_de_novo(casa, monkeypatch, capsys):
     monkeypatch.setattr(instalar, "conferir_dependencias", lambda: [(True, "tudo ok")])
+    monkeypatch.setattr(instalar, "instalar_opencode", lambda home: 0)
     assert instalar.main([]) == 0
     env = casa / ".config/agente-chaves/.env"
     assert env.read_text() == (ROOT / ".env.example").read_text()
@@ -42,6 +43,7 @@ def test_instalar_cria_chaves_e_link_e_pode_rodar_de_novo(casa, monkeypatch, cap
 
 def test_instalar_nao_substitui_outro_agente(casa, monkeypatch, capsys):
     monkeypatch.setattr(instalar, "conferir_dependencias", lambda: [(True, "tudo ok")])
+    monkeypatch.setattr(instalar, "instalar_opencode", lambda home: 0)
     outro = casa / ".local/bin/agente"
     outro.parent.mkdir(parents=True)
     outro.write_text("#!/bin/sh\necho outro\n")
@@ -52,10 +54,12 @@ def test_instalar_nao_substitui_outro_agente(casa, monkeypatch, capsys):
 
 
 def test_dependencia_faltando_falha_com_o_que_instalar(casa, monkeypatch, capsys):
-    monkeypatch.setattr(instalar, "conferir_dependencias", lambda: [(False, "OpenCode não encontrado")])
+    monkeypatch.setattr(
+        instalar, "conferir_dependencias", lambda: [(False, "git não encontrado (sudo apt install git)")]
+    )
     assert instalar.main([]) == 1
     saida = capsys.readouterr().out
-    assert "[FALTA] OpenCode não encontrado" in saida and "npm install -g @opencode/cli" in saida
+    assert "[FALTA] git não encontrado (sudo apt install git)" in saida and "rode de novo" in saida
 
 
 def test_versao_le_o_numero_do_comando():
@@ -221,7 +225,7 @@ def test_copiar_banco_faz_copia_consistente(tmp_path):
     assert instalar.copiar_banco(tmp_path / "vazio", "2.5.1") is None
 
 
-def test_atualizar_recusa_com_opencode_aberto(tmp_path, monkeypatch, capsys):
+def test_instalar_opencode_recusa_trocar_versao_com_opencode_aberto(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(instalar, "versao", lambda cmd: (2, 5, 1))
     monkeypatch.setattr(instalar.shutil, "which", lambda c: "/usr/bin/" + c)
     chamadas = []
@@ -231,15 +235,15 @@ def test_atualizar_recusa_com_opencode_aberto(tmp_path, monkeypatch, capsys):
         return subprocess.CompletedProcess(cmd, 0, stdout=" 6711 opencode --standalone\n", stderr="")
 
     monkeypatch.setattr(instalar.subprocess, "run", falso_run)
-    assert instalar.atualizar_opencode(tmp_path) == 1
+    assert instalar.instalar_opencode(tmp_path) == 1
     assert "PID 6711" in capsys.readouterr().out
     assert all(c[0] != "npm" for c in chamadas)  # não instalou nada
 
 
-def test_atualizar_ja_na_versao_testada_nao_faz_nada(tmp_path, monkeypatch, capsys):
+def test_instalar_opencode_ja_na_versao_testada_nao_faz_nada(tmp_path, monkeypatch, capsys):
     v = tuple(int(x) for x in instalar.VERSAO_OPENCODE.split("."))
     monkeypatch.setattr(instalar, "versao", lambda cmd: v)
-    assert instalar.atualizar_opencode(tmp_path) == 0
+    assert instalar.instalar_opencode(tmp_path) == 0
     assert "já está" in capsys.readouterr().out
 
 
@@ -250,3 +254,48 @@ def test_versao_do_opencode_igual_na_ci_e_no_instalador():
     trava = json.loads((ROOT / "ci/opencode/package-lock.json").read_text())
     assert pacote["dependencies"]["@opencode/cli"] == instalar.VERSAO_OPENCODE
     assert trava["packages"]["node_modules/@opencode/cli"]["version"] == instalar.VERSAO_OPENCODE
+
+
+def _pacote(conteudo: bytes) -> bytes:
+    import io
+    import tarfile
+
+    saida = io.BytesIO()
+    with tarfile.open(fileobj=saida, mode="w:gz") as tar:
+        info = tarfile.TarInfo("opencode")
+        info.size = len(conteudo)
+        tar.addfile(info, io.BytesIO(conteudo))
+    return saida.getvalue()
+
+
+def test_baixar_opencode_confere_o_sha256_antes_de_instalar(tmp_path, monkeypatch):
+    import hashlib
+
+    pacote = _pacote(b"#!/bin/sh\necho opencode\n")
+    monkeypatch.setitem(instalar.BINARIOS, "x86_64", ("opencode-linux-x64.tar.gz", hashlib.sha256(pacote).hexdigest()))
+    urls = []
+    destino = instalar.baixar_opencode(tmp_path / "bin", "x86_64", baixar=lambda url: urls.append(url) or pacote)
+    assert destino.read_bytes() == b"#!/bin/sh\necho opencode\n"
+    assert stat.S_IMODE(destino.stat().st_mode) == 0o755
+    assert urls == [
+        f"https://github.com/anomalyco/opencode/releases/download/v{instalar.VERSAO_OPENCODE}/opencode-linux-x64.tar.gz"
+    ]
+
+    # pacote adulterado: nada é instalado nem trocado
+    with pytest.raises(RuntimeError, match="SHA-256"):
+        instalar.baixar_opencode(tmp_path / "bin", "x86_64", baixar=lambda url: _pacote(b"outro"))
+    assert destino.read_bytes() == b"#!/bin/sh\necho opencode\n"
+    with pytest.raises(RuntimeError, match="processador"):
+        instalar.baixar_opencode(tmp_path / "bin", "mips", baixar=lambda url: pacote)
+
+
+def test_instalar_opencode_do_zero_no_linux_usa_o_binario(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(instalar, "versao", lambda cmd: None)
+    monkeypatch.setattr(instalar.shutil, "which", lambda c: None)
+    monkeypatch.setattr(instalar.platform, "system", lambda: "Linux")
+    monkeypatch.setattr(instalar.platform, "machine", lambda: "x86_64")
+    chamado = {}
+    monkeypatch.setattr(instalar, "baixar_opencode", lambda d, m: chamado.setdefault("dir", d) / "opencode")
+    assert instalar.instalar_opencode(tmp_path) == 0
+    assert chamado["dir"] == tmp_path / ".local/bin"
+    assert "SHA-256 conferido" in capsys.readouterr().out

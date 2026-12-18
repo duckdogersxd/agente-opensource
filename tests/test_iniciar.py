@@ -41,7 +41,7 @@ def test_nvidia_define_as_camadas(tmp_path):
     assert c["Advisor"] == "nvidia/stepfun-ai/step-5-preview"
     assert c["Execução"] == "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"
     assert c["Rápido"] == "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
-    assert c["Auxiliar"] == c["Rápido"]  # Kaggle fora do ar
+    assert c["Auxiliar"] == c["Rápido"]
 
 
 def test_zen_vira_execucao_e_advisor(tmp_path):
@@ -147,7 +147,7 @@ def test_documentacao_cita_os_modelos_que_o_iniciar_escolhe(tmp_path):
 
     chaves = {k: "t" for k in ("OPENCODE_API_KEY", "NVIDIA_API_KEY", "CEREBRAS_API_KEY", "GROQ_API_KEY")}
     _, c = rodar(tmp_path, chaves)
-    docs = {nome: (ROOT / nome).read_text() for nome in ("README.md", "README.en.md", "AGENTS.md", "docs/modelos.md")}
+    docs = {nome: (ROOT / nome).read_text() for nome in ("AGENTS.md", "docs/modelos.md")}
     for camada in ("Advisor", "Execução", "Rápido", "Títulos", "Resumos"):
         nome = c[camada].rsplit("/", 1)[-1]
         nucleo = re.sub(r"-\d+b(-a\d+b)?$", "", nome)  # nemotron-3.5-super-vl-120b-a12b -> nemotron-3.5-super-vl
@@ -163,23 +163,6 @@ TODAS = {
     "CEREBRAS_API_KEY": "t",
     "GROQ_API_KEY": "t",
 }
-
-
-def test_execucao_no_kaggle_e_modo_privado_nada_sai_para_outros_provedores(tmp_path):
-    """Quem fixa o Kaggle para código confidencial não pode vazar a conversa por outra camada."""
-    r, c = rodar(tmp_path, TODAS, {"OPENCODE_MODEL": "kaggle/qwen3.6-35b-a3b"})
-    assert r.returncode == 0, r.stderr
-    for camada in ("Advisor", "Execução", "Rápido", "Títulos", "Resumos", "Auxiliar"):
-        assert c[camada] == "kaggle/qwen3.6-35b-a3b", camada
-    assert "modo privado" in r.stdout
-
-
-def test_modo_privado_respeita_camada_definida_de_proposito(tmp_path):
-    r, c = rodar(
-        tmp_path, TODAS, {"OPENCODE_MODEL": "kaggle/qwen3.6-35b-a3b", "OPENCODE_SMALL_MODEL": "groq/openai/gpt-oss-20b"}
-    )
-    assert c["Títulos"] == "groq/openai/gpt-oss-20b"
-    assert c["Resumos"] == "kaggle/qwen3.6-35b-a3b"
 
 
 def opencode_falso(tmp_path, catalogo):
@@ -226,77 +209,35 @@ def test_catalogo_indisponivel_nao_impede_de_abrir(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def abrir_privado(tmp_path, bwrap_ok=True, extra=None, privado=True):
+def abrir(tmp_path, bwrap_ok=True, extra=None):
     """Abre de verdade (sem AGENTE_SO_MOSTRAR) com um opencode falso que imprime o ambiente recebido."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
-    (bin_dir / "opencode").write_text(
-        '#!/bin/sh\necho "SEM_REDE=${AGENTE_SEM_REDE:-}"\necho "CONFIG=${OPENCODE_CONFIG_CONTENT:-}"\n'
-        'echo "ISOLAR=${AGENTE_ISOLAR_ARQUIVOS:-}"\n'
-    )
+    (bin_dir / "opencode").write_text('#!/bin/sh\necho "ISOLAR=${AGENTE_ISOLAR_ARQUIVOS:-}"\n')
     (bin_dir / "bwrap").write_text(f"#!/bin/sh\nexit {0 if bwrap_ok else 1}\n")
     for f in ("opencode", "bwrap"):
         (bin_dir / f).chmod(0o755)
     env = {"PATH": f"{bin_dir}:{os.environ['PATH']}", "AGENTE_SO_MOSTRAR": ""}
-    if privado:
-        env["OPENCODE_MODEL"] = "kaggle/qwen3.6-35b-a3b"
     r, _ = rodar(tmp_path, TODAS, {**env, **(extra or {})})
-    saida = dict(
-        linha.split("=", 1) for linha in r.stdout.splitlines() if linha.startswith(("SEM_REDE=", "CONFIG=", "ISOLAR="))
-    )
+    saida = dict(linha.split("=", 1) for linha in r.stdout.splitlines() if linha.startswith("ISOLAR="))
     return r, saida
 
 
-def test_modo_privado_tira_a_rede_do_terminal_e_bloqueia_webfetch(tmp_path):
-    import json
-
-    r, s = abrir_privado(tmp_path)
-    assert r.returncode == 0, r.stdout + r.stderr
-    assert s["SEM_REDE"] == "1"
-    bloqueios = {p["resource"] for p in json.loads(s["CONFIG"])["policies"] if p["effect"] == "deny"}
-    assert {"webfetch:*", "websearch:*"} <= bloqueios
-    assert "sem rede" in r.stdout
-
-
-def test_modo_privado_sem_bwrap_avisa_e_ainda_bloqueia_webfetch(tmp_path):
-    r, s = abrir_privado(tmp_path, bwrap_ok=False)
-    assert s["SEM_REDE"] == ""
-    assert "webfetch:*" in s["CONFIG"]
-    assert "aviso" in r.stdout and "bubblewrap" in r.stdout
-
-
-def test_agente_rede_mantem_a_rede_no_modo_privado(tmp_path):
-    _, s = abrir_privado(tmp_path, extra={"AGENTE_REDE": "1"})
-    assert (s["SEM_REDE"], s["CONFIG"]) == ("", "")
-
-
-def test_fora_do_modo_privado_a_rede_continua(tmp_path):
-    _, s = abrir_privado(tmp_path, privado=False)
-    assert (s["SEM_REDE"], s["CONFIG"]) == ("", "")
-
-
-def test_modo_privado_nao_apaga_a_config_extra_do_usuario(tmp_path):
-    r, s = abrir_privado(tmp_path, extra={"OPENCODE_CONFIG_CONTENT": '{"share":"disabled"}'})
-    assert s["CONFIG"] == '{"share":"disabled"}'
-    assert s["SEM_REDE"] == "1"
-    assert "webfetch" in r.stdout  # avisa que o webfetch não foi bloqueado
-
-
 def test_isolamento_de_arquivos_ligado_quando_o_bwrap_funciona(tmp_path):
-    r, s = abrir_privado(tmp_path, privado=False)
+    r, s = abrir(tmp_path)
     assert s["ISOLAR"] == "1"
     assert "grava só no projeto" in r.stdout
 
 
 def test_isolamento_de_arquivos_sem_bwrap_avisa_e_abre(tmp_path):
-    r, s = abrir_privado(tmp_path, bwrap_ok=False, privado=False)
+    r, s = abrir(tmp_path, bwrap_ok=False)
     assert r.returncode == 0
     assert s["ISOLAR"] == ""
     assert "pode gravar fora do projeto" in r.stdout
 
 
 def test_agente_sem_isolamento_desliga_o_isolamento_de_arquivos(tmp_path):
-    r, s = abrir_privado(tmp_path, privado=False, extra={"AGENTE_SEM_ISOLAMENTO": "1"})
+    r, s = abrir(tmp_path, extra={"AGENTE_SEM_ISOLAMENTO": "1"})
     assert s["ISOLAR"] == ""
     assert "grava só no projeto" not in r.stdout
 

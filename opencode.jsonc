@@ -7,42 +7,7 @@
   "model": "{env:OPENCODE_MODEL}",
 
   "providers": {
-    // Servidor próprio no Kaggle (2x T4), aberto pelo `python3 kaggle_llm.py up`.
-    // URL e chave mudam a cada deploy e ficam em .env.kaggle.
-    // Só coloque aqui os modelos que você já deployou (cada `up` sobe um por vez).
-    "kaggle": {
-      "name": "Kaggle (servidor próprio)",
-      "package": "aisdk:@ai-sdk/openai-compatible",
-      "settings": {
-        "baseURL": "{env:KAGGLE_LLM_BASE_URL}",
-        "apiKey": "{env:KAGGLE_LLM_API_KEY}",
-        // prompts longos demoram para o primeiro token em T4
-        "headerTimeout": 600000
-      },
-      "models": {
-        "qwen3.6-35b-a3b": {
-          "name": "Qwen3.6 35B-A3B (Kaggle)",
-          "capabilities": { "tools": true, "temperature": true },
-          "limit": { "context": 65536, "output": 8192 }
-        },
-        "qwen3.8-27b": {
-          "name": "Qwen3.8 27B (Kaggle)",
-          "capabilities": { "tools": true, "temperature": true },
-          "limit": { "context": 49152, "output": 8192 }
-        },
-        "deepseek-r1-distill-qwen-7b": {
-          "name": "DeepSeek-R1-Distill-Qwen-7B (Kaggle)",
-          "capabilities": { "tools": true, "temperature": true },
-          "limit": { "context": 65536, "output": 8192 }
-        },
-        "deepseek-r1-distill-qwen-14b": {
-          "name": "DeepSeek-R1-Distill-Qwen-14B (Kaggle)",
-          "capabilities": { "tools": true, "temperature": true },
-          "limit": { "context": 65536, "output": 8192 }
-        }
-      }
-    },
-    // Os provedores com chave gratuita (nvidia, groq, openrouter, opencode, cerebras, google,
+    // Os provedores com chave gratuita (opencode, nvidia, kilo, google, groq, openrouter, cerebras,
     // zai) já estão no catálogo do OpenCode: basta a chave em ~/.config/agente-chaves/.env.
     // Por padrão o OpenCode espera até 15 minutos por um pedaço da resposta: se o provedor gratuito
     // trava no meio (já aconteceu num resumo na NVIDIA), a tela fica parada. Com 90 s ele desiste e
@@ -59,20 +24,20 @@
   // estiver instalado). O ./iniciar.sh põe o .venv/bin do projeto no PATH para achar o ruff.
   "formatter": true,
 
-  // Resume a conversa quando o contexto chega a 60% do limite (120 mil tokens no DeepSeek; 38 mil no
-  // Kaggle de 64k). Cada passo reenvia a conversa inteira: resumir mais cedo cortou 16% do volume
-  // enviado na simulação com sessões reais, com +3% de tokens sem cache (bench/simular_compactacao.py).
+  // Resume a conversa quando o contexto chega a 60% do limite (120 mil tokens no DeepSeek). Cada passo
+  // reenvia a conversa inteira: resumir mais cedo cortou 16% do volume enviado numa simulação com
+  // sessões reais, com +3% de tokens sem cache.
   "compaction": {
     "auto": true,
     "buffer": "40%",
     "keep": { "tokens": 8000 }
   },
 
-  // Níveis de modelo (definidos pelo ./iniciar.sh; veja bench/resultados/):
+  // Níveis de modelo (definidos pelo ./iniciar.sh; o porquê de cada um em docs/modelos.md):
   //   OPENCODE_STRONG_MODEL  raciocínio difícil: plan, planejador, revisor, raciocinio, /pensar (ADVISOR)
   //   OPENCODE_MODEL         execução: build, testador                               (camada EXEC)
   //   OPENCODE_FAST_MODEL    tarefas simples: rapido                                  (camada EXEC)
-  //   OPENCODE_AUX_MODEL     buscas: explore (Kaggle quando no ar)                   (camada AUX)
+  //   OPENCODE_AUX_MODEL     buscas: explore                                         (camada AUX)
   //   OPENCODE_SMALL_MODEL   títulos de sessão                                        (camada SMALL)
   "agents": {
     "title": { "model": "{env:OPENCODE_SMALL_MODEL}" },

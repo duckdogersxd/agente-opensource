@@ -29,6 +29,9 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import configurar  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 DADOS = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
 ESTADO = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
@@ -75,7 +78,7 @@ DICAS = [
         "Conta do OpenCode Console desconectada. Reconecte (`opencode` → /connect, ou confira a "
         "OPENCODE_API_KEY em ~/.config/agente-chaves/.env).",
     ),
-    ("Invalid credential", "Chave recusada. Rode ./scripts/verificar_chaves.sh e gere a chave de novo no provedor."),
+    ("Invalid credential", "Chave recusada. Gere a chave de novo no provedor e troque com: agente configurar"),
     ("1113", "Z.AI sem saldo ou pacote de recursos: recarregue na conta da Z.AI."),
     ("Payment required", "Cerebras exige billing configurado, mesmo no plano gratuito (cloud.cerebras.ai)."),
     (
@@ -84,9 +87,8 @@ DICAS = [
     ),
     (
         "ECONNREFUSED",
-        "Nada respondendo no endereço. Se for o Kaggle: python3 kaggle_llm.py status (o túnel muda a cada up).",
+        "Nada respondendo no endereço. Confira a internet e tente de novo; se persistir, troque de modelo com /models.",
     ),
-    ("trycloudflare", "Túnel do Kaggle: confira com python3 kaggle_llm.py status; a URL muda a cada up."),
     (
         re.compile(r"(?<![\w.])429(?![\w.])"),
         "Limite por minuto do provedor. O retry-429 espera e tenta de novo; veja /uso para o limite restante.",
@@ -286,7 +288,7 @@ def relatorio(horas: float, sessao: str | None, com_rede: bool) -> str:
     out.append(f"OpenCode: {_rodar(['opencode', '--version'])} | Node: {_rodar(['node', '--version'])}")
     out += ["```", "", "## Modelos escolhidos pelo iniciar.sh", "```"]
     out.append(_rodar([str(ROOT / "iniciar.sh")], cwd=ROOT, env={**os.environ, "AGENTE_SO_MOSTRAR": "1"}))
-    out += ["```", "", "## Chaves (só os nomes)", "```", _rodar([str(ROOT / "scripts" / "verificar_chaves.sh")]), "```"]
+    out += ["```", "", "## Chaves (só os nomes)", "```", configurar.status(configurar.arquivo_de_chaves()), "```"]
 
     if com_rede:
         out += ["", "## Provedores agora (sem enviar chave)"]

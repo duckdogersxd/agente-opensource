@@ -10,8 +10,8 @@
  * Os scripts do projeto leem as chaves do arquivo em ~/.config/agente-chaves/, então não dependem
  * delas no ambiente.
  *
- * Também isola cada comando pelo bwrap (isolamento.ts): grava só no projeto, não vê as pastas de
- * credenciais e, no modo privado, fica sem rede.
+ * Também isola cada comando pelo bwrap (isolamento.ts): grava só no projeto e não vê as pastas de
+ * credenciais.
  */
 import { Plugin } from "@opencode/plugin"
 import { limparAmbiente } from "../../lib/segredos.ts"

@@ -13,21 +13,12 @@ test("isolar troca o shell pelo script, guarda o shell real e a pasta do projeto
   assert.equal(e.shell, SCRIPT_ISOLAR)
   assert.equal(e.env.AGENTE_SHELL_REAL, "/usr/bin/zsh")
   assert.equal(e.env.AGENTE_PROJETO_DIR, "/proj")
-  assert.equal(e.env.AGENTE_ISOLAR_ARQUIVOS, "1")
-  assert.equal(e.env.AGENTE_SEM_REDE, "")
   assert.equal(e.command, "pytest -q") // o comando não muda: as permissões já olharam o texto dele
 })
 
-test("isolar liga só a rede no modo privado sem isolamento de arquivos", () => {
-  const e = { shell: "/bin/bash", env: {} as Record<string, string> }
-  assert.equal(isolar(e, { AGENTE_SEM_REDE: "1" }, "/proj"), true)
-  assert.equal(e.env.AGENTE_SEM_REDE, "1")
-  assert.equal(e.env.AGENTE_ISOLAR_ARQUIVOS, "")
-})
-
-test("isolar não mexe em nada com os dois isolamentos desligados", () => {
+test("isolar não mexe em nada com o isolamento desligado", () => {
   const e = { command: "ls", shell: "/bin/bash", env: {} as Record<string, string> }
-  for (const env of [{}, { AGENTE_SEM_REDE: "" }, { AGENTE_ISOLAR_ARQUIVOS: "0" }]) {
+  for (const env of [{}, { AGENTE_ISOLAR_ARQUIVOS: "" }, { AGENTE_ISOLAR_ARQUIVOS: "0" }]) {
     assert.equal(isolar(e, env, "/proj"), false)
     assert.deepEqual(e, { command: "ls", shell: "/bin/bash", env: {} })
   }
@@ -35,7 +26,7 @@ test("isolar não mexe em nada com os dois isolamentos desligados", () => {
 
 test("isolar usa o $SHELL quando o OpenCode não informa o shell", () => {
   const e: { shell?: string; env: Record<string, string> } = { env: {} }
-  isolar(e, { AGENTE_SEM_REDE: "1", SHELL: "/bin/bash" }, "/proj")
+  isolar(e, { AGENTE_ISOLAR_ARQUIVOS: "1", SHELL: "/bin/bash" }, "/proj")
   assert.equal(e.env.AGENTE_SHELL_REAL, "/bin/bash")
 })
 

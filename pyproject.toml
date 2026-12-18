@@ -1,7 +1,7 @@
 [project]
 name = "agente-opensource"
 version = "0.1.0"
-description = "Agente de código open source (OpenCode) com modelos abertos de chave gratuita e um servidor próprio no Kaggle."
+description = "Assistente de programação no terminal (OpenCode) com modelos abertos de planos gratuitos, fácil de instalar."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

@@ -18,7 +18,7 @@
 
 Um agente faz **uma requisição por passo** (ler arquivo, rodar comando…). Por isso, limites diários baixos, como o do OpenRouter, acabam rápido. A NVIDIA aguenta melhor; o Groq gratuito serve só para títulos.
 
-⚠️ Planos gratuitos costumam registrar os prompts, às vezes para treinar modelos. Não use com código confidencial. Para isso, use o servidor do Kaggle.
+⚠️ Planos gratuitos costumam registrar os prompts, às vezes para treinar modelos. Não use com código confidencial.
 
 ## Modelos por camada de tarefa
 
@@ -31,7 +31,7 @@ escolha automática (veja "Gateways" abaixo).
 | Advisor | `opencode/deepseek-v4.1-flash-free` | `nvidia/stepfun-ai/step-5-preview` | `plan`, `planejador`, `revisor`, `raciocinio`, `/pensar` |
 | Execução | `opencode/deepseek-v4.1-flash-free` | `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` | `build`, `testador` |
 | Rápido | Cerebras `qwen-3.8-27b` (com chave da Cerebras), senão NVIDIA `nemotron-3.5-lightning-30b-a3b` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` | `rapido` |
-| Auxiliar | Kaggle (se no ar) ou o rápido | idem | `explore` |
+| Auxiliar | o mesmo do Rápido | idem | `explore` |
 | Títulos | Cerebras `qwen-3.8-27b` (com chave da Cerebras), senão Groq `gpt-oss-20b` | idem | títulos de sessão |
 | Resumos | o mesmo da Execução | `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` | compactação da conversa |
 
@@ -43,7 +43,7 @@ mais de 3 minutos. Para usar outro modelo, defina `OPENCODE_COMPACTION_MODEL`.
 
 ### Google: Gemini 3.5 Flash-Lite no lugar do Gemma (18/12/2026)
 
-Nosso benchmark (`bench/resultados/2026-12-18_1552.md`): o **Gemini 3.5 Flash-Lite** fez 10/11 com
+Nosso benchmark de perguntas (18/12/2026): o **Gemini 3.5 Flash-Lite** fez 10/11 com
 latência mediana de 4,2 s e corrigiu um bug pelo OpenCode, com ferramentas, em 31 s. O **Gemini 3.8 Flash**
 fez 6/11: os 5 erros foram `503` (sobrecarga no plano gratuito), com 47 s de mediana, porque pensa antes
 de responder. O **Gemma 4 31B**, usado antes, fez 0/7 no benchmark de 15/12 (só `503`) e levou 54 s para
@@ -52,8 +52,8 @@ primeira chave. Para tarefas difíceis, o Google fica atrás do Zen e da NVIDIA.
 
 ### Modelos gratuitos novos no benchmark de agente (18/12/2026)
 
-`bench/resultados/agente-2026-12-18_1647.md` (uma rodada) e `_1713.md` (duas rodadas dos melhores),
-com o OpenCode 2.6.4, nos 4 cenários do `bench/benchmark_agente.py`:
+Uma rodada para todos e duas para os melhores, com o OpenCode 2.6.4, em 4 tarefas reais de agente
+(corrigir bug, implementar com testes ocultos, renomear em vários arquivos, contar num arquivo de ~30 mil tokens):
 
 | Modelo | Acertos | Tempo médio por cenário | Observação |
 |---|:-:|---:|---|
@@ -75,7 +75,7 @@ deixa (troque com `/models`).
 ### Gateways: Kilo, AIHubMix e Vercel (18/12/2026)
 
 O OpenCode já conhece os três pelo nome da variável (`KILO_API_KEY`, `AIHUBMIX_API_KEY`,
-`AI_GATEWAY_API_KEY`); basta a chave no `.env`. Testados nesta data (`bench/resultados/agente-2026-12-18_1741.md`):
+`AI_GATEWAY_API_KEY`); basta a chave no `.env`. Testados nesta data:
 
 - **Kilo**: o roteador `kilo/kilo-auto/free` fez 4/4 no benchmark de agente (~57 s por tarefa). Entra na
   escolha automática antes do OpenRouter e serve de reserva gratuita fora do Zen: `/models` →
@@ -103,25 +103,17 @@ Fonte: Artificial Analysis, 15/12/2026. Nos nossos testes pelo OpenCode, o DeepS
 a armadilha de saída exata e a lógica de dois atributos (o Super-VL errou a primeira) e respondeu
 uma tarefa real com ferramentas em 20 s, com 65% de cache.
 
-**Limites do nosso benchmark:** ele mede perguntas curtas com resposta verificável. O Super-VL fez
-10/11 nele, mas 0% no Terminal-Bench 4.1 (tarefas longas de agente). Cruze sempre com benchmarks
-públicos de agente e com o nosso benchmark de agente:
-`python3 bench/benchmark_agente.py [--modelos provedor/modelo,...] [--cenarios ...]`. Ele roda o OpenCode
-de verdade em quatro tarefas de várias etapas (corrigir bug, implementar com testes ocultos, renomear em
-vários arquivos, contar num arquivo de ~30 mil tokens) e mede acerto, tempo, passos, tokens e cache.
-
-**Na sua tarefa, não num benchmark:** `agente comparar "<tarefa>" --modelos a,b --verificar "<comando>"`
-(`bench/comparar.py`) roda a mesma tarefa em cada modelo num git worktree próprio e compara a
-verificação, o tempo, os tokens e o diff. Exemplo (16/12/2026, criar `soma.py` com testes):
-DeepSeek V4.1 Flash e Qwen 3.8 27B (Cerebras) passaram, em 21 s e 11 s.
+**Limites do benchmark de perguntas:** ele mede perguntas curtas com resposta verificável. O Super-VL
+fez 10/11 nele, mas 0% no Terminal-Bench 4.1 (tarefas longas de agente). Por isso as escolhas cruzam
+benchmarks públicos de agente com as quatro tarefas reais de agente acima.
 
 **Resiliência do harness:** `python3 bench/resiliencia.py` (ou `make resiliencia`) roda o OpenCode de
 verdade contra um provedor falso local (`bench/provedor_falso.py`), sem rede e sem chave, e confere o
 429 (o `retry-429` espera 15 s, depois 30 s, e a tarefa termina), a compactação (resume e continua) e
 o que acontece quando o resumo não segue o modelo de títulos que o OpenCode exige (a compactação falha).
-Resultado de 16/12/2026: os 5 cenários como esperado ([resultados](../bench/resultados/)).
+Resultado: os 5 cenários como esperado (16/12/2026 no 2.5.1; 18/12/2026 no 2.6.4, também na CI).
 
-Primeira rodada (16/12/2026, [`bench/resultados/agente-*`](../bench/resultados/)):
+Primeira rodada das tarefas de agente (16/12/2026):
 
 | Modelo | corrigir-bug | implementar | renomear | arquivo-grande | Tempo total | Cache |
 |---|:-:|:-:|:-:|:-:|---:|---:|
@@ -131,7 +123,7 @@ Primeira rodada (16/12/2026, [`bench/resultados/agente-*`](../bench/resultados/)
 \* A primeira rodada do DeepSeek deu ✅, mas o corretor ainda não rodava os testes escritos pelo
 agente. Com o corretor corrigido, foram 2 acertos em 3 rodadas; a falha é o mesmo caso de borda que
 a Cerebras errou (cortar exatamente no limite quando o próximo caractere é um hífen). Os modelos
-variam de uma rodada para outra: use `--repeticoes 3` antes de tirar conclusões.
+variam de uma rodada para outra: repita antes de tirar conclusões.
 
 O Cerebras é mais rápido, mas errou um caso de borda da especificação e gastou 3,6× mais tokens no
 `implementar` (15 passos contra 7): bom para tarefas já decididas, não para implementar sozinho.
@@ -141,4 +133,3 @@ O Cerebras é mais rápido, mas errou um caso de borda da especificação e gast
 publicado e os prompts podem ser registrados.
 
 Para um Advisor mais forte e bem mais lento: `OPENCODE_STRONG_MODEL=nvidia/moonshotai/kimi-k3.1-pro`.
-Para repetir o benchmark: `python3 bench/benchmark_modelos.py` (opções `--nivel`, `--modelos`, `--camada`).
