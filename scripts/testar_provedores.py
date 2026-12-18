@@ -40,6 +40,15 @@ PROVEDORES = [
     ("Cerebras", "https://api.cerebras.ai/v1", "CEREBRAS_API_KEY", "execucao", None),
     ("Z.AI", "https://api.z.ai/api/paas/v4", "ZHIPU_API_KEY", "advisor", "glm-5.3"),
     ("OpenCode Zen", "https://opencode.ai/zen/v1", "OPENCODE_API_KEY", "advisor", "nemotron-3.5-super-vl-free"),
+    ("AIHubMix", "https://aihubmix.com/v1", "AIHUBMIX_API_KEY", "advisor", "coding-glm-5.3-free"),
+    ("Kilo", "https://api.kilo.ai/api/gateway", "KILO_API_KEY", "execucao", "kilo-auto/free"),
+    (
+        "Vercel AI Gateway",
+        "https://ai-gateway.vercel.sh/v1",
+        "AI_GATEWAY_API_KEY",
+        "advisor",
+        "deepseek/deepseek-v4.1-flash",
+    ),
     (
         "AlibabaCloud DashScope",
         "https://dashscope.aliyuncs.com/compatible-mode/v1",

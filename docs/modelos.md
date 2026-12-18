@@ -10,6 +10,10 @@
 | Cerebras | cloud.cerebras.ai | `qwen-3.8-27b` | contas antigas: **216 milhões de tokens e 648 mil req/dia** (cabeçalhos medidos); contas novas: só US$ 5 de crédito por 30 dias, com cartão. Não troque de conta |
 | Google AI Studio | aistudio.google.com/apikey | `gemini-3.5-flash-lite` | por modelo, visível só no painel; **o plano gratuito pode usar os prompts** para melhorar produtos do Google |
 | Z.AI | z.ai | `glm-4.7-flash` | só os `glm-4.x-flash` são gratuitos (`glm-5.3-flash` é pago: US$ 0,15/milhão de tokens) |
+| Kilo | kilo.ai | `kilo-auto/free` (roteador gratuito) | ~200 req/hora nos `:free`; pode usar os prompts |
+| AIHubMix | aihubmix.com | fora da escolha automática | ~10 chamadas de teste; com depósito único de US$ 1, ~100 req/dia e 1 milhão de tokens/dia nos `-free` |
+| Vercel AI Gateway | vercel.com/ai-gateway | fora da escolha automática | US$ 5 de crédito por mês em qualquer modelo, **só com cartão cadastrado** |
+| Alibaba Model Studio | alibabacloud.com (internacional) | fora da escolha automática | ~1 milhão de tokens por modelo, uma vez, por 90 dias |
 | OpenRouter | openrouter.ai/keys | `nvidia/nemotron-3-ultra-550b-a55b:free` | 20 req/min e **50 req/dia**; uma compra única de US$ 10 em créditos sobe para 1.000 req/dia nos `:free` |
 
 Um agente faz **uma requisição por passo** (ler arquivo, rodar comando…). Por isso, limites diários baixos, como o do OpenRouter, acabam rápido. A NVIDIA aguenta melhor; o Groq gratuito serve só para títulos.
@@ -19,7 +23,8 @@ Um agente faz **uma requisição por passo** (ler arquivo, rodar comando…). Po
 ## Modelos por camada de tarefa
 
 O `iniciar.sh` escolhe um modelo para cada camada pela primeira chave preenchida, nesta ordem:
-OpenCode Zen, NVIDIA, OpenRouter, Cerebras, Google, Z.AI e Groq.
+OpenCode Zen, NVIDIA, Kilo, OpenRouter, Cerebras, Google, Z.AI e Groq. AIHubMix e Vercel ficam fora da
+escolha automática (veja "Gateways" abaixo).
 
 | Camada | Com chave do Zen | Só com chave da NVIDIA | Usada por |
 |---|---|---|---|
@@ -66,6 +71,23 @@ com o OpenCode 2.6.4, nos 4 cenários do `bench/benchmark_agente.py`:
 
 Nenhuma camada mudou. O `muse-ember-1.1-free` é a melhor reserva dentro do Zen, quando a cota dele
 deixa (troque com `/models`).
+
+### Gateways: Kilo, AIHubMix e Vercel (18/12/2026)
+
+O OpenCode já conhece os três pelo nome da variável (`KILO_API_KEY`, `AIHUBMIX_API_KEY`,
+`AI_GATEWAY_API_KEY`); basta a chave no `.env`. Testados nesta data (`bench/resultados/agente-2026-12-18_1741.md`):
+
+- **Kilo**: o roteador `kilo/kilo-auto/free` fez 4/4 no benchmark de agente (~57 s por tarefa). Entra na
+  escolha automática antes do OpenRouter e serve de reserva gratuita fora do Zen: `/models` →
+  `kilo/kilo-auto/free`.
+- **AIHubMix**: o `aihubmix/coding-glm-5.3-free` (GLM-5.3 completo) resolveu a primeira tarefa em 33 s;
+  depois o provedor cortou: conta sem recarga perde o gratuito ("accounts that have not been
+  recharged"). Com o depósito único de US$ 1, vale como Advisor: `OPENCODE_STRONG_MODEL=aihubmix/coding-glm-5.3-free`.
+  O `qwen3.8-max-free` ainda aparece no catálogo, mas foi aposentado.
+- **Vercel AI Gateway**: tem o mesmo DeepSeek V4.1 Flash do Zen, pago (US$ 0,30/milhão de entrada,
+  0,007 em cache), o que daria ~1.200 tarefas por mês com os US$ 5 gratuitos: a reserva ideal quando o
+  Zen cai. Mas a Vercel só libera o crédito com cartão cadastrado no painel. Com o cartão, use
+  `/models` → `vercel/deepseek/deepseek-v4.1-flash`.
 
 ### Por que o DeepSeek V4.1 Flash (Zen)
 

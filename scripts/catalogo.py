@@ -6,7 +6,7 @@ arquivo para cá. Este script guarda a lista dos modelos gratuitos em
 ~/.local/state/agente-opensource/catalogo.json e, quando ela muda, avisa numa linha o que entrou e o
 que saiu, com o comando do benchmark de agente para avaliar os novos. Na primeira vez só guarda.
 
-Gratuito aqui: os `-free` do OpenCode Zen, os `:free` do OpenRouter, tudo da NVIDIA, da Cerebras e do
+Gratuito aqui: os `-free` do OpenCode Zen e do AIHubMix, os `:free` do OpenRouter e do Kilo, tudo da NVIDIA, da Cerebras e do
 Groq, os Flash e Gemma do Google AI Studio e os `glm-4.x-flash` da Z.AI (os `-flashx` e o `glm-5.3-flash` são pagos).
 O catálogo depende das chaves preenchidas: tirar uma chave faz os modelos daquele provedor "saírem".
 
@@ -38,8 +38,10 @@ def gratuito(modelo: str) -> bool:
     provedor, _, nome = modelo.partition("/")
     if provedor == "opencode":
         return nome.endswith("-free")
-    if provedor == "openrouter":
-        return nome.endswith(":free")
+    if provedor in ("openrouter", "kilo"):
+        return nome.endswith((":free", "/free", "-free"))
+    if provedor == "aihubmix":
+        return nome.endswith("-free")
     if provedor == "google":
         return "flash" in nome or nome.startswith("gemma")
     if provedor == "zai":
