@@ -45,6 +45,28 @@ de responder. O **Gemma 4 31B**, usado antes, fez 0/7 no benchmark de 15/12 (só
 responder "2+2". Por isso o `iniciar.sh` usa o Flash-Lite em todas as camadas quando o Google é a
 primeira chave. Para tarefas difíceis, o Google fica atrás do Zen e da NVIDIA.
 
+### Modelos gratuitos novos no benchmark de agente (18/12/2026)
+
+`bench/resultados/agente-2026-12-18_1647.md` (uma rodada) e `_1713.md` (duas rodadas dos melhores),
+com o OpenCode 2.6.4, nos 4 cenários do `bench/benchmark_agente.py`:
+
+| Modelo | Acertos | Tempo médio por cenário | Observação |
+|---|:-:|---:|---|
+| **Zen `deepseek-v4.1-flash-free`** (atual) | **12/12** | **16 s** | continua o melhor |
+| Zen `muse-ember-1.1-free` | 8/8 | 14 s | rápido, mas as outras 4 rodadas foram `429 provider.free-limit`: a cota acaba logo |
+| Zen `subq-savant-1.4-free` | 11/12 | 33 s | |
+| Zen `hy4-flash-free` | 4/4 | 45 s | |
+| Zen `nemotron-3.5-super-vl-free` | 4/4 | 47 s | |
+| Zen `iceman-free` | 4/4 | 52 s | |
+| **NVIDIA `nemotron-3.5-super-vl`** (atual na camada NVIDIA) | **8/8** | **54 s** | continua na camada |
+| NVIDIA `qwen4-35b-a3b` | 11/12 | 63 s | |
+| Zen `mimo-v2.6-flash-free` | 3/4 | 73 s | |
+| Zen `flint-v1.1-free` | 3/4 | 95 s | estourou o tempo em `implementar` |
+| NVIDIA `z-ai/glm-5.3-flash` | 4/4 | 249 s | acerta, mas ~4 min por tarefa |
+
+Nenhuma camada mudou. O `muse-ember-1.1-free` é a melhor reserva dentro do Zen, quando a cota dele
+deixa (troque com `/models`).
+
 ### Por que o DeepSeek V4.1 Flash (Zen)
 
 | Modelo | Intelligence Index (AA) | Terminal-Bench 4.1 | Velocidade | Pesos abertos |
