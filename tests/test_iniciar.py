@@ -63,6 +63,17 @@ def test_groq_fica_so_com_os_titulos_quando_ha_outra_chave(tmp_path):
     assert c["Títulos"] == "groq/openai/gpt-oss-20b"
 
 
+def test_kilo_vem_antes_do_openrouter(tmp_path):
+    _, c = rodar(tmp_path, {"KILO_API_KEY": "t", "OPENROUTER_API_KEY": "t"})
+    assert c["Execução"] == "kilo/kilo-auto/free"
+    assert c["Advisor"] == "kilo/nvidia/nemotron-3-ultra-550b-a55b:free"
+
+
+def test_aihubmix_e_vercel_nao_entram_sozinhos(tmp_path):
+    r, _ = rodar(tmp_path, {"AIHUBMIX_API_KEY": "t", "AI_GATEWAY_API_KEY": "t"})
+    assert r.returncode == 1  # sem chave da escolha automática: pede uma
+
+
 def test_groq_sozinho_ainda_funciona(tmp_path):
     _, c = rodar(tmp_path, {"GROQ_API_KEY": "teste"})
     assert c["Execução"] == "groq/qwen/qwen3.8-27b"
@@ -80,13 +91,17 @@ def test_modelos_escolhidos_sao_ids_conhecidos():
 
     ids = set(
         re.findall(
-            r'"((?:nvidia|groq|cerebras|openrouter|google|zai|opencode)/[^" ]+)"', (ROOT / "iniciar.sh").read_text()
+            r'"((?:nvidia|groq|cerebras|openrouter|google|zai|opencode|kilo)/[^" ]+)"',
+            (ROOT / "iniciar.sh").read_text(),
         )
     )
     conhecidos = {
         "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
         "nvidia/stepfun-ai/step-5-preview",
         "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b",
+        "kilo/kilo-auto/free",
+        "kilo/nvidia/nemotron-3-ultra-550b-a55b:free",
+        "kilo/nvidia/nemotron-3.5-lightning:free",
         "openrouter/nvidia/nemotron-3.5-super-vl:free",
         "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
         "openrouter/nvidia/nemotron-3.5-lightning:free",

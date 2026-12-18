@@ -43,10 +43,22 @@ PROVEDORES = {
     "Groq": "https://api.groq.com/openai/v1/models",
     "NVIDIA": "https://integrate.api.nvidia.com/v1/models",
     "OpenRouter": "https://openrouter.ai/api/v1/key",
+    "AIHubMix": "https://aihubmix.com/v1/models",
+    "Kilo": "https://api.kilo.ai/api/gateway/models",
+    "Vercel AI Gateway": "https://ai-gateway.vercel.sh/v1/models",
 }
 
 # Erros conhecidos: trecho da mensagem -> causa provável e o que fazer.
 DICAS = [
+    (
+        "To use free AI Gateway credit, add a credit card",
+        "A Vercel só libera o crédito gratuito do AI Gateway com um cartão cadastrado no painel da Vercel "
+        "(você faz isso; o crédito de US$ 5/mês continua gratuito). Enquanto isso, use outro provedor.",
+    ),
+    (
+        "has been retired and is no longer available",
+        "O provedor aposentou esse modelo, mas o catálogo do OpenCode ainda o lista. Escolha outro com /models.",
+    ),
     (
         "configuration normalization diagnostic",
         "O OpenCode foi aberto sem o ./iniciar.sh (ou o comando `agente`): as variáveis OPENCODE_*_MODEL "

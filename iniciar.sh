@@ -9,7 +9,8 @@
 #   TÍTULOS  – títulos de sessão                                       -> OPENCODE_SMALL_MODEL
 #   RESUMOS  – compactação da conversa (contexto grande)              -> OPENCODE_COMPACTION_MODEL
 #
-# A primeira chave preenchida (na ordem da lista abaixo) define as camadas. Não há troca
+# A primeira chave preenchida (na ordem da lista abaixo) define as camadas. AIHubMix e Vercel ficam de
+# fora da escolha automática (um exige depósito, o outro cartão): fixe-os pelas variáveis de camada. Não há troca
 # automática de provedor durante a sessão: se um provedor falhar, use /models no OpenCode.
 # Para fixar um modelo, defina a variável da camada em ~/.config/agente-chaves/.env
 # (OPENCODE_ADVISOR_MODEL e OPENCODE_EXEC_MODEL também são aceitos como sinônimos).
@@ -35,6 +36,10 @@ set -a
 # shellcheck disable=SC1091
 [ -f "$CHAVES_DIR/.env.kaggle" ] && . "$CHAVES_DIR/.env.kaggle"
 set +a
+# O OpenCode lê a chave da Alibaba como DASHSCOPE_API_KEY; o .env.example usa ALIBABA_CLOUD_API_KEY.
+if [ -z "${DASHSCOPE_API_KEY:-}" ] && [ -n "${ALIBABA_CLOUD_API_KEY:-}" ]; then
+  export DASHSCOPE_API_KEY="$ALIBABA_CLOUD_API_KEY"
+fi
 
 # Catálogo de modelos do OpenCode, buscado em paralelo com o teste do Kaggle (conferido mais abaixo).
 # --standalone lista com as chaves deste ambiente (o serviço em segundo plano tem as dele). ~1 s.
@@ -73,6 +78,10 @@ pick OPENCODE_API_KEY   "opencode/deepseek-v4.1-flash-free" "opencode/deepseek-v
                         "opencode/nemotron-3.5-lightning-free" "opencode/nemotron-3.5-lightning-free"
 pick NVIDIA_API_KEY     "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" "nvidia/stepfun-ai/step-5-preview" \
                         "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b"
+# Kilo: ~200 req/hora grátis (contra 50 req/dia do OpenRouter); o roteador kilo-auto/free fez 4/4 no
+# benchmark de agente (18/12/2026), ~57 s por tarefa.
+pick KILO_API_KEY       "kilo/kilo-auto/free" "kilo/nvidia/nemotron-3-ultra-550b-a55b:free" \
+                        "kilo/nvidia/nemotron-3.5-lightning:free" "kilo/nvidia/nemotron-3.5-lightning:free"
 pick OPENROUTER_API_KEY "openrouter/nvidia/nemotron-3.5-super-vl:free" "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" \
                         "openrouter/nvidia/nemotron-3.5-lightning:free" "openrouter/nvidia/nemotron-3.5-lightning:free"
 pick CEREBRAS_API_KEY   "cerebras/qwen-3.8-27b" "cerebras/gpt-oss-120b" "cerebras/qwen-3.8-27b" "cerebras/gpt-oss-120b"

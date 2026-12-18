@@ -8,6 +8,11 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Gateways: Kilo entra na escolha automática antes do OpenRouter (`kilo-auto/free` fez 4/4 no benchmark
+  de agente, com ~200 req/hora grátis). AIHubMix (GLM-5.3 completo grátis, após depósito de US$ 1) e
+  Vercel AI Gateway (US$ 5/mês, só com cartão; tem o DeepSeek do Zen como reserva paga) ficam
+  documentados e no `.env.example`, no diagnóstico e no `testar_provedores.py`. O `iniciar.sh` repassa
+  `ALIBABA_CLOUD_API_KEY` como `DASHSCOPE_API_KEY`, o nome que o OpenCode lê.
 - Benchmark de agente dos modelos gratuitos novos (Zen e NVIDIA) no OpenCode 2.6.4: o DeepSeek V4.1 Flash
   continua o melhor (12/12, 16 s por tarefa) e nenhuma camada mudou (`docs/modelos.md`).
 - Catálogo gratuito acompanhado: o `./iniciar.sh` avisa numa linha quando entram ou saem modelos
