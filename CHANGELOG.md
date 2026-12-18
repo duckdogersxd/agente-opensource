@@ -8,6 +8,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Benchmark de agente dos modelos gratuitos novos (Zen e NVIDIA) no OpenCode 2.6.4: o DeepSeek V4.1 Flash
+  continua o melhor (12/12, 16 s por tarefa) e nenhuma camada mudou (`docs/modelos.md`).
 - Catálogo gratuito acompanhado: o `./iniciar.sh` avisa numa linha quando entram ou saem modelos
   gratuitos desde a última abertura, com o comando do benchmark de agente para avaliar os novos;
   `make catalogo` lista todos, marcando os novos e os usados pelas camadas (`scripts/catalogo.py`).
