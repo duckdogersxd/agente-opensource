@@ -38,10 +38,14 @@ set +a
 
 # Catálogo de modelos do OpenCode, buscado em paralelo com o teste do Kaggle (conferido mais abaixo).
 # --standalone lista com as chaves deste ambiente (o serviço em segundo plano tem as dele). ~1 s.
+# Os modelos das camadas ainda não foram escolhidos: sem um valor provisório, o OpenCode registra no
+# log um aviso por agente ("configuration normalization diagnostic") a cada abertura.
 CATALOGO="" CATALOGO_PID=""
 if [ -z "${AGENTE_SEM_VALIDAR:-}" ] && command -v opencode >/dev/null 2>&1; then
   CATALOGO="$(mktemp)"
-  opencode models --standalone >"$CATALOGO" 2>/dev/null &
+  p=provisorio/modelo
+  OPENCODE_MODEL="$p" OPENCODE_STRONG_MODEL="$p" OPENCODE_FAST_MODEL="$p" OPENCODE_SMALL_MODEL="$p" \
+    OPENCODE_COMPACTION_MODEL="$p" OPENCODE_AUX_MODEL="$p" opencode models --standalone >"$CATALOGO" 2>/dev/null &
   CATALOGO_PID=$!
 fi
 
@@ -49,9 +53,11 @@ fi
 OPENCODE_STRONG_MODEL="${OPENCODE_STRONG_MODEL:-${OPENCODE_ADVISOR_MODEL:-}}"
 OPENCODE_MODEL="${OPENCODE_MODEL:-${OPENCODE_EXEC_MODEL:-}}"
 
-# Kaggle no ar? (o /health do llama-server não exige chave)
+# Kaggle no ar? (o /health do llama-server não exige chave). Túnel que já caiu não resolve o nome, e
+# esperar a resolução custava 6 s a cada abertura; um túnel vivo conecta em menos de 1 s.
 KAGGLE_OK=0
-if [ -n "${KAGGLE_LLM_BASE_URL:-}" ] && curl -fsS --max-time 8 "${KAGGLE_LLM_BASE_URL%/v1}/health" >/dev/null 2>&1; then
+if [ -n "${KAGGLE_LLM_BASE_URL:-}" ] &&
+  curl -fsS --connect-timeout 2 --max-time 8 "${KAGGLE_LLM_BASE_URL%/v1}/health" >/dev/null 2>&1; then
   KAGGLE_OK=1
 fi
 KAGGLE_MODEL="kaggle/${KAGGLE_LLM_MODEL:-qwen3.6-35b-a3b}"
@@ -119,8 +125,22 @@ echo "Resumos:   $OPENCODE_COMPACTION_MODEL"
 echo "Auxiliar:  $OPENCODE_AUX_MODEL $( [ "$KAGGLE_OK" = 1 ] && echo '(Kaggle no ar)' || echo '(Kaggle fora do ar)')"
 [ "$PRIVADO" = 1 ] && echo "(modo privado: Execução no Kaggle, as outras camadas também, salvo as que você definiu)"
 
+# Isolamento de arquivos: os comandos de terminal do agente rodam pelo bwrap (plugin ambiente-seguro +
+# .opencode/bin/isolar) com o disco só para leitura, menos o projeto, /tmp e os caches de pacotes, e
+# sem ver as pastas de credenciais. As regras de permissão só olham o texto do comando, e um
+# python3 -c "open(...)" passava por elas (visto num teste real). AGENTE_SEM_ISOLAMENTO=1 desliga;
+# AGENTE_GRAVAVEL=/pasta1:/pasta2 libera mais pastas.
+if [ -z "${AGENTE_SEM_ISOLAMENTO:-}" ] && [ "$(uname -s)" = Linux ]; then
+  if command -v bwrap >/dev/null 2>&1 && bwrap --ro-bind / / --dev-bind /dev /dev true 2>/dev/null; then
+    export AGENTE_ISOLAR_ARQUIVOS=1
+    echo "(terminal do agente grava só no projeto, em /tmp e nos caches; AGENTE_SEM_ISOLAMENTO=1 libera)"
+  else
+    echo "(aviso: sem o bwrap, o terminal do agente pode gravar fora do projeto; instale o pacote bubblewrap)"
+  fi
+fi
+
 # Modo privado: além da conversa ficar no Kaggle, o agente perde a rede. Os comandos de terminal
-# rodam pelo bwrap sem rede (plugin ambiente-seguro + .opencode/bin/sem-rede; localhost continua) e
+# rodam pelo bwrap sem rede (plugin ambiente-seguro + .opencode/bin/isolar; localhost continua) e
 # webfetch e websearch são bloqueados por policy, que se soma às do opencode.jsonc. O próprio
 # OpenCode continua falando com o Kaggle. AGENTE_REDE=1 mantém a rede (ex.: para instalar pacotes).
 if [ "$PRIVADO" = 1 ] && [ -z "${AGENTE_REDE:-}" ]; then

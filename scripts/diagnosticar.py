@@ -48,6 +48,11 @@ PROVEDORES = {
 # Erros conhecidos: trecho da mensagem -> causa provável e o que fazer.
 DICAS = [
     (
+        "configuration normalization diagnostic",
+        "O OpenCode foi aberto sem o ./iniciar.sh (ou o comando `agente`): as variáveis OPENCODE_*_MODEL "
+        "estavam vazias e os agentes ficaram sem o modelo da camada. Abra pelo ./iniciar.sh.",
+    ),
+    (
         "Account authentication is unavailable",
         "Instabilidade do serviço de contas do OpenCode Zen (503 do lado deles, não da sua chave). "
         "O plugin retry-429 espera até ~4 min; se continuar, troque com /models (ex.: cerebras/qwen-3.8-27b).",

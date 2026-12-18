@@ -98,3 +98,21 @@ def test_arquivos_dos_modelos_existem_no_hugging_face():
         with urllib.request.urlopen(url, timeout=30) as r:
             arquivos = {x["path"] for x in json.load(r)}
         assert m["file"] in arquivos, f"{nome}: {m['file']} não existe em {m['repo']}"
+
+
+@pytest.mark.parametrize(("estado", "apaga"), [("COMPLETE", True), ("ERROR", True), ("RUNNING", False)])
+def test_status_apaga_a_url_de_um_run_encerrado(chaves, monkeypatch, capsys, estado, apaga):
+    url = "https://velho.trycloudflare.com/v1"
+    kaggle_llm.write_env({"KAGGLE_LLM_BASE_URL": url, "KAGGLE_LLM_API_KEY": "k", "KAGGLE_LLM_MODEL": "m"})
+    saida = f'usuario/agente has status "KernelWorkerStatus.{estado}"'
+    monkeypatch.setattr(kaggle_llm, "kaggle_bin", lambda: "/usr/bin/true")
+    monkeypatch.setattr(kaggle_llm, "ref", lambda: "usuario/agente")
+    monkeypatch.setattr(kaggle_llm, "health", lambda env: "inacessível")
+    monkeypatch.setattr(
+        kaggle_llm.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=saida, stderr="")
+    )
+    kaggle_llm.cmd_status(None)
+    env = kaggle_llm.read_env()
+    assert env["KAGGLE_LLM_BASE_URL"] == ("" if apaga else url)
+    assert env["KAGGLE_LLM_MODEL"] == "m"  # o resto fica
+    assert ("URL antiga apagada" in capsys.readouterr().out) is apaga

@@ -8,6 +8,23 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Terminal do agente isolado pelo kernel (Linux com `bwrap`, ligado por padrão): os comandos só gravam
+  no projeto, em `/tmp` e nos caches de pacotes, e não enxergam a pasta de chaves, `~/.ssh`, `~/.aws`,
+  `~/.kaggle` nem o `auth.json` do OpenCode. Num teste real, o modelo contornou uma recusa de escrita
+  com `python3 -c "open(...)"`; isolado, falha. `AGENTE_GRAVAVEL` libera mais pastas e
+  `AGENTE_SEM_ISOLAMENTO=1` desliga. O `.opencode/bin/sem-rede` virou `.opencode/bin/isolar`, que faz
+  as duas coisas.
+- `agente run -C <pasta> "<mensagem>"` roda numa outra pasta; uma pasta solta depois da mensagem dá
+  erro (antes virava texto, e o agente trabalhava na pasta atual).
+- `python3 kaggle_llm.py status` apaga a URL de um run já encerrado.
+
+### Corrigido
+
+- A abertura caiu de ~6 s para ~2 s com o Kaggle fora do ar: o `iniciar.sh` esperava a resolução do
+  nome de um túnel que já tinha caído (agora `--connect-timeout 2`).
+- O `iniciar.sh` não enche mais o log do OpenCode com "configuration normalization diagnostic" a cada
+  abertura, e o diagnóstico explica esse aviso quando o OpenCode é aberto sem o `iniciar.sh`.
+
 - `agente comparar "<tarefa>" --modelos a,b --verificar "<comando>"` (`bench/comparar.py`): a mesma
   tarefa em vários modelos em paralelo, cada um num git worktree e numa branch próprios; verifica,
   mede o diff, faz commit da solução de cada um e ordena (passou na verificação, menor diff, mais

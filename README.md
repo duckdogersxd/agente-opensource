@@ -36,6 +36,8 @@ Sua máquina                                     Kaggle (2× T4, cota semanal de
   agente (corrigir bug, implementar com testes, renomear em vários arquivos, arquivo grande).
 - **Segredos fora do alcance do agente**: as chaves ficam fora do repositório, e leitura, `grep` e
   terminal nessa pasta são negados.
+- **Terminal isolado pelo kernel** (Linux, `bwrap`): os comandos do agente só gravam no projeto, em
+  `/tmp` e nos caches de pacotes, e não enxergam as pastas de credenciais.
 - **Fluxo de engenharia embutido**: `AGENTS.md` enxuto, `/planejar` → aprovar → `/executar-plano` →
   `/revisar` → `/entregar`, skills de TDD e de depuração, compaction ajustada para contextos de 64k.
 - **Memória e uso visíveis**: fatos salvos entre sessões (com aprovação) e `/uso` mostrando requisições,
@@ -45,7 +47,8 @@ Sua máquina                                     Kaggle (2× T4, cota semanal de
 
 ## Início rápido
 
-Requisitos: Linux ou macOS, Node 18+, Python 3.10+, `git` e `curl` (e o `bwrap` para o modo privado sem rede).
+Requisitos: Linux ou macOS, Node 18+, Python 3.10+, `git` e `curl` (e, no Linux, o `bwrap`, pacote
+`bubblewrap`, para isolar o terminal do agente).
 
 ```bash
 git clone https://github.com/duckdogersxd/agente-opensource.git && cd agente-opensource
@@ -66,7 +69,7 @@ Onde gerar cada chave, limites dos planos gratuitos e o porquê de cada modelo:
 cd ~/meu-projeto
 agente init                      # cria um AGENTS.md inicial (detecta make/npm/pytest/cargo/go)
 agente                           # abre o OpenCode aqui, com a configuração deste repositório
-agente run "explique o main.py"  # uma tarefa sem abrir a interface
+agente run "explique o main.py"  # uma tarefa sem abrir a interface (outra pasta: agente run -C pasta "...")
 agente modelos                   # só mostra quais modelos serão usados
 agente doctor                    # diagnóstico de chaves, provedores e erros, sem segredos
 agente comparar "adicione --json ao relatório" \
@@ -154,6 +157,7 @@ numa issue (confira antes).
 | "Modelo fora do catálogo" ao abrir, ou "Model unavailable" | Os modelos gratuitos mudam: o `./iniciar.sh` confere os escolhidos no catálogo e diz qual sumiu. Veja os disponíveis com `opencode models --standalone`, defina a variável da camada no `.env` das chaves ou atualize o `iniciar.sh` (veja [CONTRIBUTING.md](CONTRIBUTING.md)). `AGENTE_SEM_VALIDAR=1` abre sem conferir. |
 | Chave recusada (`401`) | `./scripts/verificar_chaves.sh` e `python3 scripts/testar_provedores.py`; problemas por provedor em [docs/provedores.md](docs/provedores.md). |
 | Kaggle fora do ar ou URL nova | `python3 kaggle_llm.py status`; depois de cada `up`, reabra o `./iniciar.sh` (a URL do túnel muda). |
+| `Read-only file system` num comando do agente | O terminal do agente só grava no projeto, em `/tmp` e nos caches. Libere a pasta com `AGENTE_GRAVAVEL=/caminho` ou abra com `AGENTE_SEM_ISOLAMENTO=1`. |
 | Agente lento em contexto longo | `/compact` resume a conversa; no Kaggle (T4), prompts acima de ~30 mil tokens demoram. |
 
 ## Estrutura
@@ -179,7 +183,9 @@ As chaves nunca entram no repositório, e o agente não consegue lê-las. A CI e
 servidor do Kaggle: com `OPENCODE_MODEL=kaggle/...`, todas as camadas ficam nele (modo privado), e o
 agente perde a rede: o terminal roda sem rede pelo `bwrap` e `webfetch`/`websearch` são bloqueados
 (`AGENTE_REDE=1` libera; veja [docs/seguranca.md](docs/seguranca.md)).
-Os comandos de terminal do agente não enxergam as chaves (plugin `ambiente-seguro`). Detalhes:
+Os comandos de terminal do agente não enxergam as chaves (plugin `ambiente-seguro`) e, no Linux com
+`bwrap`, só gravam no projeto, em `/tmp` e nos caches (`AGENTE_SEM_ISOLAMENTO=1` desliga;
+`AGENTE_GRAVAVEL=/pasta1:/pasta2` libera mais pastas). Detalhes:
 [docs/seguranca.md](docs/seguranca.md). Para relatar uma
 vulnerabilidade: [SECURITY.md](SECURITY.md).
 
