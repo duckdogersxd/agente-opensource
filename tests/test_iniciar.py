@@ -94,7 +94,7 @@ def test_modelos_escolhidos_sao_ids_conhecidos():
         "opencode/nemotron-3.5-lightning-free",
         "cerebras/qwen-3.8-27b",
         "cerebras/gpt-oss-120b",
-        "google/gemma-4-31b-it",
+        "google/gemini-3.5-flash-lite",
         "zai/glm-4.7-flash",
         "groq/qwen/qwen3.8-27b",
         "groq/openai/gpt-oss-120b",
@@ -279,3 +279,14 @@ def test_agente_sem_isolamento_desliga_o_isolamento_de_arquivos(tmp_path):
     r, s = abrir_privado(tmp_path, privado=False, extra={"AGENTE_SEM_ISOLAMENTO": "1"})
     assert s["ISOLAR"] == ""
     assert "grava só no projeto" not in r.stdout
+
+
+def test_avisa_quando_o_catalogo_gratuito_muda(tmp_path):
+    r, _ = rodar(tmp_path, ZEN, opencode_falso(tmp_path, CATALOGO_ZEN))
+    assert "catálogo gratuito" not in r.stdout  # primeira vez: só guarda
+    r, _ = rodar(tmp_path, ZEN, opencode_falso(tmp_path, [*CATALOGO_ZEN, "opencode/novo-free"]))
+    assert r.returncode == 0
+    assert "novos: opencode/novo-free" in r.stdout
+    r, _ = rodar(tmp_path, ZEN, {**opencode_falso(tmp_path, CATALOGO_ZEN), "AGENTE_CATALOGO": "1"})
+    assert "saíram: opencode/novo-free" in r.stdout
+    assert "opencode/deepseek-v4.1-flash-free  [camada advisor, camada execução, camada resumos]" in r.stdout

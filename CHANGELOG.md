@@ -8,6 +8,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Catálogo gratuito acompanhado: o `./iniciar.sh` avisa numa linha quando entram ou saem modelos
+  gratuitos desde a última abertura, com o comando do benchmark de agente para avaliar os novos;
+  `make catalogo` lista todos, marcando os novos e os usados pelas camadas (`scripts/catalogo.py`).
+- Benchmark: Gemini 3.8 Flash, 3.6 Flash e 3.5 Flash-Lite (Google AI Studio). Com só a chave do Google,
+  o `iniciar.sh` usa o Gemini 3.5 Flash-Lite (10/11, 4,2 s de mediana) no lugar do Gemma 4 31B (0/7,
+  só `503`). Avaliada a cota gratuita do Gemini CLI: é do login no próprio CLI, não serve para o
+  OpenCode (`docs/provedores.md`).
 - OpenCode 2.6.4 testado (plugins, isolamento, lint, compactação e `make resiliencia`, que ficou 2×
   mais rápido). `make atualizar-opencode` instala a versão testada: recusa se houver OpenCode aberto e
   copia o banco de sessões antes (a 2.6 migra o banco, e as migrações não voltam).

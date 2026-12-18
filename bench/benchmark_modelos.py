@@ -65,6 +65,7 @@ MODELOS = [
     ("cerebras", "gpt-oss-120b", "cerebras/gpt-oss-120b", "advisor"),
     ("groq", "openai/gpt-oss-120b", "groq/openai/gpt-oss-120b", "advisor"),
     ("openrouter", "z-ai/glm-5.3:free", "openrouter/z-ai/glm-5.3:free", "advisor"),
+    ("google", "gemini-3.8-flash", "google/gemini-3.8-flash", "advisor"),
     (
         "openrouter",
         "nvidia/nemotron-3-ultra-550b-a55b:free",
@@ -78,6 +79,8 @@ MODELOS = [
     ("cerebras", "qwen-3.8-27b", "cerebras/qwen-3.8-27b", "execucao"),
     ("groq", "openai/gpt-oss-20b", "groq/openai/gpt-oss-20b", "execucao"),
     ("groq", "qwen/qwen3.8-27b", "groq/qwen/qwen3.8-27b", "execucao"),
+    ("google", "gemini-3.6-flash", "google/gemini-3.6-flash", "execucao"),
+    ("google", "gemini-3.5-flash-lite", "google/gemini-3.5-flash-lite", "execucao"),
     ("google", "gemma-4-31b-it", "google/gemma-4-31b-it", "execucao"),
     ("google", "gemma-4-26b-a4b-it", "google/gemma-4-26b-a4b-it", "execucao"),
     ("kaggle", "qwen3.6-35b-a3b", "kaggle/qwen3.6-35b-a3b", "execucao"),
