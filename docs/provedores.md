@@ -22,7 +22,7 @@ O `iniciar.sh` escolhe os modelos pela primeira chave preenchida; ele não troca
 A revisão do projeto sugeriu um gateway local (claude-code-router ou LiteLLM) entre o OpenCode e os
 provedores, com fallback ordenado e rodízio de chaves. Não foi adotado agora, pelos fatos medidos:
 
-- **O OpenCode 2.5.1 não tem fallback de modelo**, e um plugin não troca o modelo da sessão. A única
+- **O OpenCode não tem fallback de modelo** (nem o 2.5.1 nem o 2.6.4), e um plugin não troca o modelo da sessão. A única
   rotação nativa é a de provedores da busca na web.
 - **O modelo principal não passaria pelo gateway.** O DeepSeek gratuito do Zen (Advisor e Execução) só
   funciona dentro do OpenCode: uma chamada direta devolve `429 FreeUsageLimitError`. Um gateway só
@@ -37,3 +37,17 @@ Reavalie se o Zen deixar de ser a camada principal, se os provedores secundário
 (acompanhe com `make acompanhar` e `/uso`) ou se o OpenCode ganhar fallback nativo. Enquanto isso, o
 caminho é o `retry-429` (esperas crescentes no mesmo modelo) e a troca manual com `/models`; o
 `bench/resiliencia.py` confere esse comportamento.
+
+**Revisto em 18/12/2026 (OpenCode 2.6.4):** o 2.6 trouxe gateways nativos (LiteLLM ligado por padrão,
+Portkey e Bifrost experimentais), mas eles são provedores para os quais o OpenCode manda as chamadas,
+não um fallback: o Zen gratuito continua fora deles, e ainda é preciso rodar o gateway. A decisão
+continua a mesma.
+
+## Provedor que trava mandando "pings"
+
+O `chunkTimeout` (90 s em `opencode.jsonc`) só dispara quando o provedor fica em silêncio. Se ele manda
+comentários SSE (`: ping`) enquanto trava, o relógio zera a cada ping e o OpenCode espera até o
+provedor fechar a conexão (testado com um servidor local no 2.5.1 e no 2.6.4). Foi o que aconteceu
+numa sessão de 18/12/2026: o Zen ficou 255 s parado e devolveu `500`. Por isso Zen e NVIDIA também têm
+`timeout` de 6 min para a resposta inteira (a mais longa que deu certo no histórico levou 308 s); depois
+disso, o OpenCode tenta de novo.

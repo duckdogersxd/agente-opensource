@@ -22,7 +22,7 @@ export default Plugin.define({
   async setup(ctx) {
     await (ctx as any).shell.hook("create.before", (e: any) => {
       // O hook recebe o comando inteiro ({command, cwd, shell, env}) e o OpenCode o executa com o
-      // shell e o ambiente que saem daqui (testado no OpenCode 2.5.1).
+      // shell e o ambiente que saem daqui (testado no OpenCode 2.5.1 e no 2.6.4).
       if (!e.env) e.env = { ...process.env }
       limparAmbiente(e.env)
       isolar(e, process.env, (ctx as any).location?.directory ?? process.cwd())

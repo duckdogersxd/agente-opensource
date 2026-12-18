@@ -34,4 +34,4 @@ body:
     id: versoes
     attributes:
       label: Versões
-      placeholder: "OpenCode 2.5.1, Python 3.12, Ubuntu 24.04"
+      placeholder: "OpenCode 2.6.4, Python 3.12, Ubuntu 24.04"

@@ -192,3 +192,61 @@ def test_agente_run_usa_a_pasta_de_menos_c_e_recusa_pasta_solta(tmp_path, monkey
 
     r = rodar_agente(tmp_path, "run", "-C", str(tmp_path / "nao-existe"), "x")
     assert r.returncode == 1 and "Pasta não encontrada" in r.stderr
+
+
+def test_processos_do_opencode_ignora_ajudantes():
+    ps = (
+        "  6711 opencode --standalone\n"
+        " 6877 /home/u/.nvm/lib/node_modules/@opencode/cli/bin/opencode.exe serve --stdio\n"
+        " 7422 /home/u/.cache/opencode/bin/opencode-pty daemon\n"
+        " 8000 vim opencode.jsonc\n"
+    )
+    assert instalar.processos_do_opencode(ps) == ["6711", "6877"]
+
+
+def test_copiar_banco_faz_copia_consistente(tmp_path):
+    import sqlite3
+
+    dados = tmp_path / "opencode"
+    dados.mkdir()
+    banco = sqlite3.connect(dados / "opencode.db")
+    banco.execute("create table t (x)")
+    banco.execute("insert into t values (42)")
+    banco.commit()
+    copia = instalar.copiar_banco(dados, "2.5.1")
+    banco.close()
+    assert copia.parent == dados / "backup" and copia.name.startswith("opencode-2.5.1-")
+    assert sqlite3.connect(copia).execute("select x from t").fetchone() == (42,)
+    assert oct(copia.stat().st_mode & 0o777) == "0o600"
+    assert instalar.copiar_banco(tmp_path / "vazio", "2.5.1") is None
+
+
+def test_atualizar_recusa_com_opencode_aberto(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(instalar, "versao", lambda cmd: (2, 5, 1))
+    monkeypatch.setattr(instalar.shutil, "which", lambda c: "/usr/bin/" + c)
+    chamadas = []
+
+    def falso_run(cmd, **kw):
+        chamadas.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout=" 6711 opencode --standalone\n", stderr="")
+
+    monkeypatch.setattr(instalar.subprocess, "run", falso_run)
+    assert instalar.atualizar_opencode(tmp_path) == 1
+    assert "PID 6711" in capsys.readouterr().out
+    assert all(c[0] != "npm" for c in chamadas)  # não instalou nada
+
+
+def test_atualizar_ja_na_versao_testada_nao_faz_nada(tmp_path, monkeypatch, capsys):
+    v = tuple(int(x) for x in instalar.VERSAO_OPENCODE.split("."))
+    monkeypatch.setattr(instalar, "versao", lambda cmd: v)
+    assert instalar.atualizar_opencode(tmp_path) == 0
+    assert "já está" in capsys.readouterr().out
+
+
+def test_versao_do_opencode_igual_na_ci_e_no_instalador():
+    import json
+
+    pacote = json.loads((ROOT / "ci/opencode/package.json").read_text())
+    trava = json.loads((ROOT / "ci/opencode/package-lock.json").read_text())
+    assert pacote["dependencies"]["@opencode/cli"] == instalar.VERSAO_OPENCODE
+    assert trava["packages"]["node_modules/@opencode/cli"]["version"] == instalar.VERSAO_OPENCODE

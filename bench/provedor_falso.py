@@ -20,7 +20,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RESPOSTA_FINAL = "CONCLUIDO"
-# O OpenCode 2.5.1 só aceita o resumo se ele tiver os títulos do modelo dele (## Objective...):
+# O OpenCode (2.5.1 e 2.6.4) só aceita o resumo se ele tiver os títulos do modelo dele (## Objective...):
 # senão pede de novo uma vez e depois falha com "did not match the required template".
 RESUMO = """## Objective
 - Ler o README.md e responder CONCLUIDO.

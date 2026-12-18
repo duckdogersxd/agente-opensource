@@ -35,6 +35,29 @@ jobs:
           python -m pytest -q
           node --test 'tests/plugins/*.test.ts'
 
+  resiliencia:
+    # O OpenCode real (versão fixada em ci/opencode, com integridade no package-lock) contra o provedor
+    # falso: pega na hora uma atualização que quebre os plugins, que usam ganchos sem documentação
+    # (terminal, retry, compactação). Sem rede para os modelos e sem chave.
+    name: Resiliência no OpenCode real
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: OpenCode fixado
+        run: |
+          npm ci --prefix ci/opencode --no-fund --no-audit
+          echo "$PWD/ci/opencode/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Resiliência (429, compactação, resumo inválido)
+        run: |
+          opencode --version
+          python bench/resiliencia.py
+
   segredos:
     name: Varredura de segredos (gitleaks)
     runs-on: ubuntu-latest

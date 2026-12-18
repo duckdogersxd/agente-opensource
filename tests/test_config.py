@@ -143,3 +143,11 @@ def test_planejador_so_escreve_planos(config):
         {"action": "edit", "resource": "*", "effect": "deny"},
         {"action": "edit", "resource": ".opencode/plans/*", "effect": "allow"},
     ]
+
+
+def test_provedores_gratuitos_desistem_de_resposta_parada(config):
+    # chunkTimeout: provedor em silêncio; timeout: provedor que manda pings enquanto trava
+    for provedor in ("opencode", "nvidia"):
+        ajustes = config["providers"][provedor]["settings"]
+        assert ajustes["chunkTimeout"] <= 120_000
+        assert 120_000 < ajustes["timeout"] <= 600_000

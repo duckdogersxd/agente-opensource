@@ -1,10 +1,10 @@
 VENV ?= .venv
 PY := $(VENV)/bin/python
 
-.PHONY: help venv install uninstall lint format test check diagnostico acompanhar resiliencia memorias uso-csv
+.PHONY: help venv install uninstall atualizar-opencode lint format test check diagnostico acompanhar resiliencia memorias uso-csv
 
 help: ## Mostra os comandos
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-19s %s\n", $$1, $$2}'
 
 venv: ## Cria o ambiente de desenvolvimento
 	python3 -m venv $(VENV)
@@ -15,6 +15,9 @@ install: venv ## Instala o comando `agente` (~/.local/bin) e prepara a pasta de 
 
 uninstall: ## Tira o comando `agente` (as chaves ficam)
 	python3 scripts/instalar.py --remover
+
+atualizar-opencode: ## Instala a versão testada do OpenCode, com cópia do banco (feche as sessões antes)
+	python3 scripts/instalar.py --atualizar-opencode
 
 lint: ## Lint de Python e shell
 	$(VENV)/bin/ruff check .

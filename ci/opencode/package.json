@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "OpenCode fixado para o teste de resiliência da CI (make resiliencia). Atualize junto com VERSAO_OPENCODE em scripts/instalar.py.",
+  "dependencies": {
+    "@opencode/cli": "2.6.4"
+  }
+}
