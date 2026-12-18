@@ -14,6 +14,8 @@ Responda e escreva comentários em português do Brasil.
 - Investigar um erro do agente ou de um provedor: `python3 scripts/diagnosticar.py [--sessao ses_…]`
   (relatório sem segredos; aponta a causa provável dos erros conhecidos)
 - Testar o servidor do Kaggle (precisa dele no ar): `python3 kaggle_llm.py testar`
+- Versão do OpenCode testada: `VERSAO_OPENCODE` em `scripts/instalar.py` e `ci/opencode/` (a CI roda
+  `bench/resiliencia.py` nela); atualize as duas juntas e rode `make resiliencia`.
 - Arquivos editados com `write`/`edit` são formatados sozinhos (ruff), e os problemas de lint (ruff, shellcheck)
   voltam no resultado da edição: corrija-os antes de seguir. Arquivos escritos pelo terminal não passam por isso.
 - Não use `opencode debug config` para validar o JSON: ele responde ok mesmo com o arquivo quebrado.

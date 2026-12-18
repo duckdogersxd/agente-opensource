@@ -8,6 +8,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- OpenCode 2.6.4 testado (plugins, isolamento, lint, compactação e `make resiliencia`, que ficou 2×
+  mais rápido). `make atualizar-opencode` instala a versão testada: recusa se houver OpenCode aberto e
+  copia o banco de sessões antes (a 2.6 migra o banco, e as migrações não voltam).
+- CI: job "Resiliência no OpenCode real" roda `bench/resiliencia.py` no OpenCode fixado em
+  `ci/opencode` (com integridade no `package-lock.json`), para pegar uma atualização que quebre os
+  plugins.
+- `timeout` de 6 min por resposta no Zen e na NVIDIA: um provedor que manda "pings" enquanto trava
+  escapava do `chunkTimeout` (o Zen ficou 255 s parado numa sessão).
+- README: `/undo` desfaz a última mensagem e os arquivos que ela mudou, inclusive pelo terminal.
+
 - Terminal do agente isolado pelo kernel (Linux com `bwrap`, ligado por padrão): os comandos só gravam
   no projeto, em `/tmp` e nos caches de pacotes, e não enxergam a pasta de chaves, `~/.ssh`, `~/.aws`,
   `~/.kaggle` nem o `auth.json` do OpenCode. Num teste real, o modelo contornou uma recusa de escrita

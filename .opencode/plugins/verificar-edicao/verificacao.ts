@@ -1,7 +1,7 @@
 /**
  * Lógica do plugin verificar-edicao, sem dependências do OpenCode (testada em tests/plugins/).
  *
- * O OpenCode 2.5.1 aceita "lsp" na configuração, mas não inicia servidor nenhum (testado em
+ * O OpenCode (2.5.1 e 2.6.4) aceita "lsp" na configuração, mas não inicia servidor nenhum (testado em
  * 16/12/2026). Em vez disso, depois de cada edit/write roda o linter do arquivo e devolve os
  * problemas junto com o resultado da edição, para o modelo corrigir no mesmo passo.
  */

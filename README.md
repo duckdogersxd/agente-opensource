@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/duckdogersxd/agente-opensource/actions/workflows/ci.yml/badge.svg)](https://github.com/duckdogersxd/agente-opensource/actions/workflows/ci.yml)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
-[![OpenCode 2](https://img.shields.io/badge/OpenCode-2.5-black)](https://opencode.ai)
+[![OpenCode 2](https://img.shields.io/badge/OpenCode-2.6-black)](https://opencode.ai)
 
 *[Read in English](README.en.md)*
 
@@ -71,6 +71,7 @@ agente init                      # cria um AGENTS.md inicial (detecta make/npm/p
 agente                           # abre o OpenCode aqui, com a configuração deste repositório
 agente run "explique o main.py"  # uma tarefa sem abrir a interface (outra pasta: agente run -C pasta "...")
 agente modelos                   # só mostra quais modelos serão usados
+make atualizar-opencode          # instala a versão do OpenCode testada aqui (copia o banco antes)
 agente doctor                    # diagnóstico de chaves, provedores e erros, sem segredos
 agente comparar "adicione --json ao relatório" \
   --modelos opencode/deepseek-v4.1-flash-free,cerebras/qwen-3.8-27b --verificar "make check"
@@ -158,6 +159,7 @@ numa issue (confira antes).
 | Chave recusada (`401`) | `./scripts/verificar_chaves.sh` e `python3 scripts/testar_provedores.py`; problemas por provedor em [docs/provedores.md](docs/provedores.md). |
 | Kaggle fora do ar ou URL nova | `python3 kaggle_llm.py status`; depois de cada `up`, reabra o `./iniciar.sh` (a URL do túnel muda). |
 | `Read-only file system` num comando do agente | O terminal do agente só grava no projeto, em `/tmp` e nos caches. Libere a pasta com `AGENTE_GRAVAVEL=/caminho` ou abra com `AGENTE_SEM_ISOLAMENTO=1`. |
+| O agente estragou arquivos | `/undo` na sessão desfaz a última mensagem e os arquivos que ela mudou, inclusive pelo terminal (testado no 2.6.4); `/redo` refaz. |
 | Agente lento em contexto longo | `/compact` resume a conversa; no Kaggle (T4), prompts acima de ~30 mil tokens demoram. |
 
 ## Estrutura
@@ -196,8 +198,8 @@ vulnerabilidade: [SECURITY.md](SECURITY.md).
 - O túnel rápido da Cloudflare às vezes recusa IPs do Kaggle (erro 429): o servidor tenta 4 vezes e depois usa o localhost.run.
 - A URL do túnel muda a cada `up` (o `.env.kaggle` é atualizado sozinho; reabra o `./iniciar.sh`).
 - T4 não tem bf16, e um prompt longo (30 mil tokens ou mais) leva dezenas de segundos até o primeiro token.
-- O agente não tem LSP (ir para a definição, achar referências). O OpenCode 2.5.1 aceita `lsp` na configuração,
-  mas não inicia o servidor (testado em 16/12/2026). No lugar, o plugin `verificar-edicao` roda `ruff`/`shellcheck`
+- O agente não tem LSP (ir para a definição, achar referências). O OpenCode aceita `lsp` na configuração,
+  mas não inicia o servidor (testado no 2.5.1 em 16/12/2026; o 2.6.4 também não traz ferramenta de LSP). No lugar, o plugin `verificar-edicao` roda `ruff`/`shellcheck`
   depois de cada edição e mostra os problemas ao modelo no mesmo passo, e o `scripts/mapa_repo.py` lista os símbolos.
 - O `/uso` só vê o que passa por este OpenCode, e o Zen não informa o limite restante nos cabeçalhos.
 

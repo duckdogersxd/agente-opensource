@@ -10,7 +10,9 @@ CONCLUIDO. Não usa rede nem chave, não gasta cota e dá o mesmo resultado semp
   429-duplo       recusa as duas primeiras: esperas de 15 e 30 s
   compactacao     o primeiro passo declara 50 mil tokens (corte em 36 mil): resume e segue
   resumo-invalido o resumo não segue o modelo de títulos do OpenCode: a compactação falha
-                  (comportamento do OpenCode 2.5.1 que vale conhecer; ver docs/contexto.md)
+                  (comportamento do OpenCode 2.5.1 e 2.6.4 que vale conhecer; ver docs/contexto.md)
+
+A CI roda este teste no OpenCode fixado em ci/opencode (job "Resiliência no OpenCode real").
 
 Grava em bench/resultados/resiliencia-*.md|json.
 

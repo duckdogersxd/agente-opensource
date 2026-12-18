@@ -39,7 +39,8 @@ de resumo (`OPENCODE_COMPACTION_MODEL`, por padrão o mesmo da execução).
    sessão para. Modelos pequenos (como os do Kaggle) podem cair nisso; o `bench/resiliencia.py`
    reproduz o caso.
 7. Se o resumo travar (o provedor para de mandar a resposta), o OpenCode desiste depois de 90 s sem
-   dados (`chunkTimeout` em `opencode.jsonc`; o padrão dele é 15 min) e tenta de novo. O `acompanhar`
+   dados (`chunkTimeout` em `opencode.jsonc`; o padrão dele é 15 min) e tenta de novo. Um provedor que manda
+   "pings" enquanto trava escapa desse limite; o `timeout` de 6 min para a resposta inteira cobre esse caso. O `acompanhar`
    mostra `ERRO o resumo falhou ou foi interrompido depois de N s`. Se insistir, use `/compact` ou troque
    de modelo com `/models`.
 

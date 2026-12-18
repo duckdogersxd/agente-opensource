@@ -47,8 +47,12 @@
     // Por padrão o OpenCode espera até 15 minutos por um pedaço da resposta: se o provedor gratuito
     // trava no meio (já aconteceu num resumo na NVIDIA), a tela fica parada. Com 90 s ele desiste e
     // tenta de novo. 90 s cobrem o primeiro token de um prompt de ~140 mil tokens (~20 s na NVIDIA).
-    "nvidia": { "settings": { "chunkTimeout": 90000 } },
-    "opencode": { "settings": { "chunkTimeout": 90000 } }
+    // Só que um provedor que manda "pings" (comentários SSE) enquanto trava zera esse relógio: o Zen
+    // ficou 255 s parado assim antes de devolver 500 (testado: com pings, o chunkTimeout nunca dispara).
+    // timeout limita a resposta inteira a 6 min e então tenta de novo; a mais longa que deu certo no
+    // histórico levou 308 s (10 mil tokens), e o p99 fica em ~2 min.
+    "nvidia": { "settings": { "chunkTimeout": 90000, "timeout": 360000 } },
+    "opencode": { "settings": { "chunkTimeout": 90000, "timeout": 360000 } }
   },
 
   // Formata os arquivos depois de cada edição do agente (ruff para Python, shfmt para shell se
