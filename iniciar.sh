@@ -93,8 +93,10 @@ fi
 # Compactação: o próprio modelo de execução resume a conversa (padrão de OPENCODE_COMPACTION_MODEL
 # abaixo). O corte em 60% sempre cabe no contexto dele, ele reaproveita o cache da conversa e, com
 # 140 mil tokens, o DeepSeek resumiu em 7,5 s contra 23 s da NVIDIA (que já travou no meio de um resumo).
-# Títulos: o Groq gpt-oss-20b (~600 tok/s) é ideal para prompts pequenos, se houver chave.
-if [ -n "${GROQ_API_KEY:-}" ]; then SMALL="groq/openai/gpt-oss-20b"; fi
+# Títulos: a Cerebras (acima) quando houver chave. O Groq gratuito tem só 100 pedidos/dia no
+# gpt-oss-20b (cabeçalhos medidos em 18/12/2026: restavam 13), contra 648 mil/dia da Cerebras; fica
+# para quem não tem Cerebras.
+if [ -z "${CEREBRAS_API_KEY:-}" ] && [ -n "${GROQ_API_KEY:-}" ]; then SMALL="groq/openai/gpt-oss-20b"; fi
 
 if [ -z "${EXEC:-}" ] && [ -z "$OPENCODE_MODEL" ]; then
   echo "Nenhuma chave em $CHAVES_DIR/.env e o Kaggle não está no ar."

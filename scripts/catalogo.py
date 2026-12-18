@@ -7,7 +7,7 @@ arquivo para cá. Este script guarda a lista dos modelos gratuitos em
 que saiu, com o comando do benchmark de agente para avaliar os novos. Na primeira vez só guarda.
 
 Gratuito aqui: os `-free` do OpenCode Zen, os `:free` do OpenRouter, tudo da NVIDIA, da Cerebras e do
-Groq, os Flash e Gemma do Google AI Studio e os `-flash` da Z.AI (os `-flashx` e os demais são pagos).
+Groq, os Flash e Gemma do Google AI Studio e os `glm-4.x-flash` da Z.AI (os `-flashx` e o `glm-5.3-flash` são pagos).
 O catálogo depende das chaves preenchidas: tirar uma chave faz os modelos daquele provedor "saírem".
 
 Uso:
@@ -43,7 +43,8 @@ def gratuito(modelo: str) -> bool:
     if provedor == "google":
         return "flash" in nome or nome.startswith("gemma")
     if provedor == "zai":
-        return nome.endswith("-flash")
+        # Só os GLM 4.x Flash são gratuitos; o glm-5.3-flash custa US$ 0,15/milhão (models.dev, 12/2026).
+        return nome.startswith("glm-4.") and nome.endswith("-flash")
     return provedor in PROVEDORES_GRATUITOS
 
 
