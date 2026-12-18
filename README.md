@@ -72,6 +72,7 @@ agente                           # abre o OpenCode aqui, com a configuração de
 agente run "explique o main.py"  # uma tarefa sem abrir a interface (outra pasta: agente run -C pasta "...")
 agente modelos                   # só mostra quais modelos serão usados
 make atualizar-opencode          # instala a versão do OpenCode testada aqui (copia o banco antes)
+make catalogo                    # modelos gratuitos do catálogo, marcando os novos e os das camadas
 agente doctor                    # diagnóstico de chaves, provedores e erros, sem segredos
 agente comparar "adicione --json ao relatório" \
   --modelos opencode/deepseek-v4.1-flash-free,cerebras/qwen-3.8-27b --verificar "make check"
@@ -193,7 +194,7 @@ vulnerabilidade: [SECURITY.md](SECURITY.md).
 
 ## Limitações conhecidas
 
-- Os limites e os modelos gratuitos mudam com frequência. O `./iniciar.sh` avisa quando um modelo escolhido sumiu do catálogo; rode o benchmark de novo para escolher outro.
+- Os limites e os modelos gratuitos mudam com frequência. O `./iniciar.sh` avisa quando um modelo escolhido sumiu do catálogo e, numa linha, quando entram ou saem modelos gratuitos (com o comando do benchmark de agente para avaliar os novos); `make catalogo` lista tudo.
 - Não há troca automática de provedor durante a sessão; se um falhar, use `/models`.
 - O túnel rápido da Cloudflare às vezes recusa IPs do Kaggle (erro 429): o servidor tenta 4 vezes e depois usa o localhost.run.
 - A URL do túnel muda a cada `up` (o `.env.kaggle` é atualizado sozinho; reabra o `./iniciar.sh`).

@@ -76,7 +76,8 @@ pick NVIDIA_API_KEY     "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b" "nvidia/
 pick OPENROUTER_API_KEY "openrouter/nvidia/nemotron-3.5-super-vl:free" "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free" \
                         "openrouter/nvidia/nemotron-3.5-lightning:free" "openrouter/nvidia/nemotron-3.5-lightning:free"
 pick CEREBRAS_API_KEY   "cerebras/qwen-3.8-27b" "cerebras/gpt-oss-120b" "cerebras/qwen-3.8-27b" "cerebras/gpt-oss-120b"
-pick GEMINI_API_KEY     "google/gemma-4-31b-it" "google/gemma-4-31b-it" "google/gemma-4-31b-it" "google/gemma-4-31b-it"
+pick GEMINI_API_KEY     "google/gemini-3.5-flash-lite" "google/gemini-3.5-flash-lite" "google/gemini-3.5-flash-lite" \
+                        "google/gemini-3.5-flash-lite"
 pick ZHIPU_API_KEY      "zai/glm-4.7-flash" "zai/glm-4.7-flash" "zai/glm-4.7-flash" "zai/glm-4.7-flash"
 pick GROQ_API_KEY       "groq/qwen/qwen3.8-27b" "groq/openai/gpt-oss-120b" "groq/openai/gpt-oss-20b" "groq/openai/gpt-oss-20b"
 if [ -z "${EXEC:-}" ] && [ "$KAGGLE_OK" = 1 ]; then
@@ -166,6 +167,9 @@ if [ -n "$CATALOGO_PID" ] && wait "$CATALOGO_PID" && [ -s "$CATALOGO" ]; then
     m="${!var}"
     if [ -n "$m" ] && ! grep -qxF "$m" "$CATALOGO"; then FALTANDO+="  $m ($var)"$'\n'; fi
   done
+  # Avisa numa linha quando o catálogo gratuito muda (modelos novos para avaliar, ou que saíram).
+  # make catalogo (AGENTE_CATALOGO=1) lista tudo.
+  python3 scripts/catalogo.py --arquivo "$CATALOGO" ${AGENTE_CATALOGO:+--detalhe} || true
 fi
 [ -n "$CATALOGO" ] && rm -f "$CATALOGO"
 if [ -n "$FALTANDO" ]; then

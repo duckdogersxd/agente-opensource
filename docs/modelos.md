@@ -8,7 +8,7 @@
 | Groq | console.groq.com/keys | `qwen/qwen3.8-27b` | **100 req/dia e 8 mil tokens/min** (medido): pequeno demais para o agente principal; bom para títulos |
 | OpenCode Zen | opencode.ai/auth | `deepseek-v4.1-flash-free` | os modelos grátis mudam com frequência |
 | Cerebras | cloud.cerebras.ai | `qwen-3.8-27b` | o plano grátis virou crédito de teste em algumas contas |
-| Google AI Studio | aistudio.google.com/apikey | `gemma-4-31b-it` | dados podem ser usados pelo Google |
+| Google AI Studio | aistudio.google.com/apikey | `gemini-3.5-flash-lite` | centenas de pedidos/dia por modelo; dados podem ser usados pelo Google |
 | Z.AI | z.ai | `glm-4.7-flash` | — |
 | OpenRouter | openrouter.ai/keys | `nvidia/nemotron-3-ultra-550b-a55b:free` | só ~50 req/dia sem comprar créditos |
 
@@ -35,6 +35,15 @@ sempre cabe no contexto do próprio modelo de execução. Resumir com ele é mai
 da conversa: com 140 mil tokens, o DeepSeek resumiu em 7,5 s e o Super-VL da NVIDIA em 23 s (16/12/2026).
 Antes o resumo ia para a NVIDIA, e uma vez a resposta parou no meio: a tela ficou em "compactando" por
 mais de 3 minutos. Para usar outro modelo, defina `OPENCODE_COMPACTION_MODEL`.
+
+### Google: Gemini 3.5 Flash-Lite no lugar do Gemma (18/12/2026)
+
+Nosso benchmark (`bench/resultados/2026-12-18_1552.md`): o **Gemini 3.5 Flash-Lite** fez 10/11 com
+latência mediana de 4,2 s e corrigiu um bug pelo OpenCode, com ferramentas, em 31 s. O **Gemini 3.8 Flash**
+fez 6/11: os 5 erros foram `503` (sobrecarga no plano gratuito), com 47 s de mediana, porque pensa antes
+de responder. O **Gemma 4 31B**, usado antes, fez 0/7 no benchmark de 15/12 (só `503`) e levou 54 s para
+responder "2+2". Por isso o `iniciar.sh` usa o Flash-Lite em todas as camadas quando o Google é a
+primeira chave. Para tarefas difíceis, o Google fica atrás do Zen e da NVIDIA.
 
 ### Por que o DeepSeek V4.1 Flash (Zen)
 

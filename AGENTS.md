@@ -8,7 +8,8 @@ Responda e escreva comentários em português do Brasil.
 - Tudo de uma vez (lint + testes): `make check`
 - Testes: `python3 -m pytest -q` e, para os plugins, `node --test 'tests/plugins/*.test.ts'` (Node 22.18+)
 - Lint e formatação: `ruff check .` e `ruff format --check .`; shell: `shellcheck iniciar.sh scripts/*.sh scripts/agente .opencode/bin/*`
-- Ver os modelos escolhidos sem abrir o OpenCode: `AGENTE_SO_MOSTRAR=1 ./iniciar.sh`
+- Ver os modelos escolhidos sem abrir o OpenCode: `AGENTE_SO_MOSTRAR=1 ./iniciar.sh`; os gratuitos do
+  catálogo, marcando os novos: `make catalogo` (`scripts/catalogo.py`)
 - Ver passo a passo o contexto, os resumos, as trocas de modelo e os limites: `python3 scripts/acompanhar.py`
   (fluxo explicado em `docs/contexto.md`)
 - Investigar um erro do agente ou de um provedor: `python3 scripts/diagnosticar.py [--sessao ses_…]`

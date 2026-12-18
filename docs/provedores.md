@@ -51,3 +51,13 @@ provedor fechar a conexão (testado com um servidor local no 2.5.1 e no 2.6.4). 
 numa sessão de 18/12/2026: o Zen ficou 255 s parado e devolveu `500`. Por isso Zen e NVIDIA também têm
 `timeout` de 6 min para a resposta inteira (a mais longa que deu certo no histórico levou 308 s); depois
 disso, o OpenCode tenta de novo.
+
+## Cota gratuita do Gemini CLI: avaliada (18/12/2026)
+
+O Gemini CLI dá cerca de 1.000 pedidos por dia (só modelos Flash desde março de 2026, segundo
+comparativos públicos), mas essa cota é da conta Google logada **no próprio Gemini CLI**. O OpenCode
+não usa esse login, e reaproveitar o token dele em outra ferramenta vai contra os termos. Aqui vale a
+chave do Google AI Studio (`GEMINI_API_KEY`), cujo plano gratuito é bem menor para os Flash (centenas
+de pedidos por dia por modelo; confira em aistudio.google.com, porque muda). Como um agente faz um
+pedido por passo, o Google serve de reserva, não de camada principal. Os resultados do benchmark ficam
+em `docs/modelos.md`.

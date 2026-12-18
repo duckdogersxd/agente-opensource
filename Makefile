@@ -1,7 +1,7 @@
 VENV ?= .venv
 PY := $(VENV)/bin/python
 
-.PHONY: help venv install uninstall atualizar-opencode lint format test check diagnostico acompanhar resiliencia memorias uso-csv
+.PHONY: help venv install uninstall atualizar-opencode catalogo lint format test check diagnostico acompanhar resiliencia memorias uso-csv
 
 help: ## Mostra os comandos
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-19s %s\n", $$1, $$2}'
@@ -39,6 +39,9 @@ diagnostico: ## Relatório para investigar erros, sem segredos (SESSAO=<id> de `
 
 resiliencia: ## Testa 429 e compactação no OpenCode real com um provedor falso (sem rede, ~2 min)
 	python3 bench/resiliencia.py
+
+catalogo: ## Lista os modelos gratuitos do catálogo, marcando os novos e os das camadas
+	@AGENTE_CATALOGO=1 AGENTE_SO_MOSTRAR=1 ./iniciar.sh
 
 uso-csv: ## Exporta o registro de uso em CSV (make uso-csv > uso.csv)
 	@python3 scripts/uso_csv.py
