@@ -2,15 +2,15 @@
 
 ## Chaves (preencha em `~/.config/agente-chaves/.env`)
 
-| Provedor | Onde gerar | Modelo usado por padrão | Limite gratuito (aprox.) |
+| Provedor | Onde gerar | Modelo usado por padrão | Limite gratuito (conferido em 18/12/2026) |
 |---|---|---|---|
-| NVIDIA NIM | build.nvidia.com | padrão `nemotron-3.5-super-vl`, forte `step-5-preview`, rápido `nemotron-3.5-lightning` | ~40 req/min; pede telefone |
-| Groq | console.groq.com/keys | `qwen/qwen3.8-27b` | **100 req/dia e 8 mil tokens/min** (medido): pequeno demais para o agente principal; bom para títulos |
-| OpenCode Zen | opencode.ai/auth | `deepseek-v4.1-flash-free` | os modelos grátis mudam com frequência |
-| Cerebras | cloud.cerebras.ai | `qwen-3.8-27b` | o plano grátis virou crédito de teste em algumas contas |
-| Google AI Studio | aistudio.google.com/apikey | `gemini-3.5-flash-lite` | centenas de pedidos/dia por modelo; dados podem ser usados pelo Google |
-| Z.AI | z.ai | `glm-4.7-flash` | — |
-| OpenRouter | openrouter.ai/keys | `nvidia/nemotron-3-ultra-550b-a55b:free` | só ~50 req/dia sem comprar créditos |
+| NVIDIA NIM | build.nvidia.com | padrão `nemotron-3.5-super-vl`, forte `step-5-preview`, rápido `nemotron-3.5-lightning` | ~40 req/min e ~10 mil req/dia; pede telefone; só para protótipos, pode usar os prompts |
+| Groq | console.groq.com/keys | `qwen/qwen3.8-27b` | **100 req/dia e 8 mil tokens/min** no `gpt-oss-20b` (cabeçalhos medidos): pequeno demais para o agente; títulos só sem Cerebras |
+| OpenCode Zen | opencode.ai/auth | `deepseek-v4.1-flash-free` | cota por modelo, sem número publicado; os modelos grátis mudam com frequência |
+| Cerebras | cloud.cerebras.ai | `qwen-3.8-27b` | contas antigas: **216 milhões de tokens e 648 mil req/dia** (cabeçalhos medidos); contas novas: só US$ 5 de crédito por 30 dias, com cartão. Não troque de conta |
+| Google AI Studio | aistudio.google.com/apikey | `gemini-3.5-flash-lite` | por modelo, visível só no painel; **o plano gratuito pode usar os prompts** para melhorar produtos do Google |
+| Z.AI | z.ai | `glm-4.7-flash` | só os `glm-4.x-flash` são gratuitos (`glm-5.3-flash` é pago: US$ 0,15/milhão de tokens) |
+| OpenRouter | openrouter.ai/keys | `nvidia/nemotron-3-ultra-550b-a55b:free` | 20 req/min e **50 req/dia**; uma compra única de US$ 10 em créditos sobe para 1.000 req/dia nos `:free` |
 
 Um agente faz **uma requisição por passo** (ler arquivo, rodar comando…). Por isso, limites diários baixos, como o do OpenRouter, acabam rápido. A NVIDIA aguenta melhor; o Groq gratuito serve só para títulos.
 
@@ -27,7 +27,7 @@ OpenCode Zen, NVIDIA, OpenRouter, Cerebras, Google, Z.AI e Groq.
 | Execução | `opencode/deepseek-v4.1-flash-free` | `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` | `build`, `testador` |
 | Rápido | Cerebras `qwen-3.8-27b` (com chave da Cerebras), senão NVIDIA `nemotron-3.5-lightning-30b-a3b` | `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b` | `rapido` |
 | Auxiliar | Kaggle (se no ar) ou o rápido | idem | `explore` |
-| Títulos | Groq `gpt-oss-20b` (se houver chave) | idem | títulos de sessão |
+| Títulos | Cerebras `qwen-3.8-27b` (com chave da Cerebras), senão Groq `gpt-oss-20b` | idem | títulos de sessão |
 | Resumos | o mesmo da Execução | `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b` | compactação da conversa |
 
 A compactação envia a conversa inteira (até ~120 mil tokens com o DeepSeek, pelo corte em 60%), e isso

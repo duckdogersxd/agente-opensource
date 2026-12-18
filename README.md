@@ -133,9 +133,9 @@ python3 kaggle_llm.py status    # estado e saúde da URL
 |---|---|---|---|
 | Advisor | Zen `deepseek-v4.1-flash-free` | `plan`, `planejador`, `revisor`, `raciocinio`, `/pensar` | Intelligence Index 41, Terminal-Bench 4.1 53%, ~240 tok/s, pesos abertos (MIT); acertou as armadilhas do nosso benchmark |
 | Execução | Zen `deepseek-v4.1-flash-free` | `build`, `testador` | idem; 65% de reaproveitamento de cache num trabalho real |
-| Rápido | Cerebras `qwen-3.8-27b` | `rapido` | 3/3 · 3/4 · 4/4 no benchmark, ~950 tok/s, ~216 milhões de tokens/dia grátis |
+| Rápido | Cerebras `qwen-3.8-27b` | `rapido` | 3/3 · 3/4 · 4/4 no benchmark, ~950 tok/s, ~216 milhões de tokens/dia grátis (contas antigas; contas novas ganham só crédito de teste) |
 | Auxiliar | Kaggle `qwen3.6-35b-a3b` ou o rápido | `explore` | privado, não gasta cota de API |
-| Títulos | Groq `gpt-oss-20b` | títulos de sessão | ~600 tok/s em prompts pequenos |
+| Títulos | Cerebras `qwen-3.8-27b` (sem Cerebras: Groq `gpt-oss-20b`) | títulos de sessão | rápido e com folga: o Groq gratuito tem só 100 pedidos/dia |
 | Resumos | o mesmo da Execução (Zen `deepseek-v4.1-flash-free`) | compactação da conversa | resume 140 mil tokens em 7,5 s (NVIDIA: 23 s) e reaproveita o cache |
 
 Sem chave do Zen, a NVIDIA assume: Super-VL na Execução e Step-5 no Advisor. Os modelos gratuitos do Zen

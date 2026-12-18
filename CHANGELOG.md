@@ -37,13 +37,6 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   erro (antes virava texto, e o agente trabalhava na pasta atual).
 - `python3 kaggle_llm.py status` apaga a URL de um run já encerrado.
 
-### Corrigido
-
-- A abertura caiu de ~6 s para ~2 s com o Kaggle fora do ar: o `iniciar.sh` esperava a resolução do
-  nome de um túnel que já tinha caído (agora `--connect-timeout 2`).
-- O `iniciar.sh` não enche mais o log do OpenCode com "configuration normalization diagnostic" a cada
-  abertura, e o diagnóstico explica esse aviso quando o OpenCode é aberto sem o `iniciar.sh`.
-
 - `agente comparar "<tarefa>" --modelos a,b --verificar "<comando>"` (`bench/comparar.py`): a mesma
   tarefa em vários modelos em paralelo, cada um num git worktree e numa branch próprios; verifica,
   mede o diff, faz commit da solução de cada um e ordena (passou na verificação, menor diff, mais
@@ -73,6 +66,18 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Plugin `verificar-edicao`: depois de cada `edit`/`write` em Python ou shell, roda `ruff check` ou
   `shellcheck` e anexa os problemas ao resultado, para o modelo corrigir no mesmo passo (o OpenCode
   2.5.1 aceita `lsp` na configuração, mas não inicia o servidor).
+
+### Corrigido
+
+- Títulos de sessão vão para a Cerebras quando há chave dela: o Groq gratuito tem só 100 pedidos/dia
+  (restavam 13 numa medição), contra 648 mil/dia da Cerebras.
+- `make catalogo` não conta mais o `zai/glm-5.3-flash` como gratuito (só os `glm-4.x-flash` são).
+- Limites dos planos gratuitos revistos em `docs/modelos.md` (Cerebras em conta antiga e nova, NVIDIA,
+  Groq, OpenRouter com US$ 10 de crédito, uso dos prompts pelo Google).
+- A abertura caiu de ~6 s para ~2 s com o Kaggle fora do ar: o `iniciar.sh` esperava a resolução do
+  nome de um túnel que já tinha caído (agora `--connect-timeout 2`).
+- O `iniciar.sh` não enche mais o log do OpenCode com "configuration normalization diagnostic" a cada
+  abertura, e o diagnóstico explica esse aviso quando o OpenCode é aberto sem o `iniciar.sh`.
 
 ### Documentação
 

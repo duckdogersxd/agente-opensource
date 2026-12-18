@@ -13,6 +13,7 @@ openrouter/openai/gpt-6
 google/gemini-3.8-flash
 google/gemini-3.1-pro-preview
 google/gemma-4-31b-it
+zai/glm-4.7-flash
 zai/glm-5.3-flash
 zai/glm-5.3-flashx
 zai/glm-5.4
@@ -29,7 +30,7 @@ def test_filtra_so_os_gratuitos():
         "google/gemma-4-31b-it",
         "opencode/deepseek-v4.1-flash-free",
         "openrouter/z-ai/glm-5.3:free",
-        "zai/glm-5.3-flash",
+        "zai/glm-4.7-flash",
     ]
 
 

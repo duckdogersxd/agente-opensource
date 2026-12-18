@@ -109,6 +109,11 @@ def test_cerebras_assume_rapido_e_auxiliar(tmp_path):
     assert c["Rápido"] == c["Auxiliar"] == "cerebras/qwen-3.8-27b"
 
 
+def test_titulos_vao_para_a_cerebras_mesmo_com_chave_do_groq(tmp_path):
+    _, c = rodar(tmp_path, {"OPENCODE_API_KEY": "t", "CEREBRAS_API_KEY": "t", "GROQ_API_KEY": "t"})
+    assert c["Títulos"] == "cerebras/qwen-3.8-27b"
+
+
 def test_resumos_usam_o_modelo_da_conversa(tmp_path):
     # o mesmo modelo resume 3x mais rápido que a NVIDIA (7,5 s contra 23 s com 140 mil tokens)
     # e reaproveita o cache do prefixo da conversa; o corte em 60% sempre cabe no contexto dele
