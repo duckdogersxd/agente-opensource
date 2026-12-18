@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Shell isolado dos comandos de terminal do agente (plugin ambiente-seguro).
+# O OpenCode o chama como "isolar -c <comando>"; o shell real vem em AGENTE_SHELL_REAL.
+#
+#   AGENTE_ISOLAR_ARQUIVOS=1  o disco fica só para leitura, menos o projeto (AGENTE_PROJETO_DIR),
+#                             o .git dele, /tmp, /var/tmp, os caches de pacotes e AGENTE_GRAVAVEL
+#                             (pastas separadas por ":"). Pastas de credenciais ficam vazias.
+#   AGENTE_SEM_REDE=1         sem rede (modo privado): localhost funciona, internet não.
+#
+# Mesmo usuário e mesmos arquivos visíveis; nada é copiado. Regras de permissão só olham o texto do
+# comando (python3 -c "open(...)" passaria); aqui quem barra é o kernel. Sem bwrap, falha em vez de
+# rodar o comando sem isolamento.
+set -u
+if ! command -v bwrap >/dev/null 2>&1; then
+  echo "isolar: bwrap não encontrado; o comando não rodou sem isolamento (instale o pacote bubblewrap, ou abra com AGENTE_SEM_ISOLAMENTO=1 e, no modo privado, AGENTE_REDE=1)" >&2
+  exit 126
+fi
+
+args=()
+if [ "${AGENTE_ISOLAR_ARQUIVOS:-}" = 1 ]; then
+  args+=(--ro-bind / / --dev-bind /dev /dev --proc /proc)
+  gravavel=(/tmp /var/tmp)
+  projeto="${AGENTE_PROJETO_DIR:-}"
+  if [ -n "$projeto" ] && [ -d "$projeto" ]; then
+    gravavel+=("$projeto")
+    # Worktree ou subpasta de um repositório: o .git de verdade fica fora do projeto.
+    comum="$(git -C "$projeto" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+    [ -n "$comum" ] && gravavel+=("$comum")
+  fi
+  for p in .cache .npm .cargo go .local/share/pnpm .bun .yarn .m2 .gradle .rustup .deno; do
+    gravavel+=("$HOME/$p")
+  done
+  IFS=: read -r -a extras <<<"${AGENTE_GRAVAVEL:-}"
+  gravavel+=("${extras[@]}")
+  for p in "${gravavel[@]}"; do
+    [ -n "$p" ] && [ -d "$p" ] && args+=(--bind "$p" "$p")
+  done
+  # Credenciais: as policies já negam essas pastas às ferramentas, mas o terminal lê o que quiser.
+  for p in "${AGENTE_CHAVES_DIR:-$HOME/.config/agente-chaves}" "$HOME/.ssh" "$HOME/.aws" "$HOME/.kaggle" \
+    "$HOME/.gnupg"; do
+    [ -d "$p" ] && args+=(--tmpfs "$p")
+  done
+  for f in "$HOME/.local/share/opencode/auth.json" "$HOME/.netrc" "$HOME/.git-credentials"; do
+    [ -f "$f" ] && args+=(--ro-bind /dev/null "$f")
+  done
+else
+  args+=(--dev-bind / /)
+fi
+[ "${AGENTE_SEM_REDE:-}" = 1 ] && args+=(--unshare-net)
+
+exec bwrap "${args[@]}" -- "${AGENTE_SHELL_REAL:-/bin/sh}" "$@"

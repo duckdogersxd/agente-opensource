@@ -318,10 +318,20 @@ def health(env):
     return "inacessível"
 
 
+# Estados de um run que já terminou (o túnel dele não volta).
+RUN_ENCERRADO = {"complete", "error", "cancelacknowledged", "cancelrequested"}
+
+
 def cmd_status(_):
     r = subprocess.run([kaggle_bin(), "kernels", "status", ref()], text=True, capture_output=True)
     print((r.stdout + r.stderr).strip())
     env = read_env()
+    m = re.search(r'status "(?:KernelWorkerStatus\.)?([A-Za-z_]+)"', r.stdout + r.stderr)
+    if m and m.group(1).lower() in RUN_ENCERRADO and env.get("KAGGLE_LLM_BASE_URL"):
+        # Sem a URL velha, o ./iniciar.sh não perde tempo procurando um túnel que já caiu.
+        env["KAGGLE_LLM_BASE_URL"] = ""
+        write_env(env)
+        print("Run encerrado: URL antiga apagada (rode `python3 kaggle_llm.py up` para subir de novo).")
     print(f"URL:    {env.get('KAGGLE_LLM_BASE_URL') or '—'}")
     print(f"Modelo: {env.get('KAGGLE_LLM_MODEL') or '—'}")
     print(f"Saúde:  {health(env)}")

@@ -2,7 +2,8 @@
 # agente: abre o agente-opensource em qualquer projeto (instalado em ~/.local/bin por `make install`).
 #
 #   agente [pasta]            abre o OpenCode na pasta (padrão: a atual)
-#   agente run "<mensagem>"   roda uma tarefa sem interface na pasta atual
+#   agente run [-C pasta] "<mensagem>"
+#                             roda uma tarefa sem interface na pasta atual (ou na de -C)
 #   agente init [pasta]       cria um AGENTS.md inicial no projeto (não sobrescreve)
 #   agente doctor             diagnóstico de chaves, provedores e erros recentes, sem segredos
 #   agente modelos            mostra o modelo de cada camada e sai
@@ -16,7 +17,23 @@ REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 
 case "${1:-}" in
   run)
-    AGENTE_PROJETO="$PWD" exec "$REPO/iniciar.sh" "$@"
+    shift
+    pasta="$PWD"
+    if [ "${1:-}" = -C ]; then
+      pasta="${2:?agente run -C precisa de uma pasta}"
+      shift 2
+      [ -d "$pasta" ] || { echo "Pasta não encontrada: $pasta" >&2; exit 1; }
+      pasta="$(cd "$pasta" && pwd)"
+    fi
+    # Uma pasta solta depois da mensagem viraria parte dela, e o agente trabalharia na pasta atual,
+    # tratando a outra como externa.
+    for arg in "$@"; do
+      if [[ "$arg" == */* && -d "$arg" ]]; then
+        echo "agente run trabalha na pasta atual; para outra pasta use: agente run -C $arg \"<mensagem>\"" >&2
+        exit 1
+      fi
+    done
+    AGENTE_PROJETO="$pasta" exec "$REPO/iniciar.sh" run "$@"
     ;;
   init)
     shift
@@ -34,7 +51,7 @@ case "${1:-}" in
     exec python3 "$REPO/bench/comparar.py" --projeto "$PWD" "$@"
     ;;
   -h | --help | help)
-    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
     pasta="${1:-$PWD}"

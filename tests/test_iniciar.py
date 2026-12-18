@@ -212,6 +212,7 @@ def abrir_privado(tmp_path, bwrap_ok=True, extra=None, privado=True):
     bin_dir.mkdir(exist_ok=True)
     (bin_dir / "opencode").write_text(
         '#!/bin/sh\necho "SEM_REDE=${AGENTE_SEM_REDE:-}"\necho "CONFIG=${OPENCODE_CONFIG_CONTENT:-}"\n'
+        'echo "ISOLAR=${AGENTE_ISOLAR_ARQUIVOS:-}"\n'
     )
     (bin_dir / "bwrap").write_text(f"#!/bin/sh\nexit {0 if bwrap_ok else 1}\n")
     for f in ("opencode", "bwrap"):
@@ -220,7 +221,9 @@ def abrir_privado(tmp_path, bwrap_ok=True, extra=None, privado=True):
     if privado:
         env["OPENCODE_MODEL"] = "kaggle/qwen3.6-35b-a3b"
     r, _ = rodar(tmp_path, TODAS, {**env, **(extra or {})})
-    saida = dict(linha.split("=", 1) for linha in r.stdout.splitlines() if linha.startswith(("SEM_REDE=", "CONFIG=")))
+    saida = dict(
+        linha.split("=", 1) for linha in r.stdout.splitlines() if linha.startswith(("SEM_REDE=", "CONFIG=", "ISOLAR="))
+    )
     return r, saida
 
 
@@ -244,12 +247,12 @@ def test_modo_privado_sem_bwrap_avisa_e_ainda_bloqueia_webfetch(tmp_path):
 
 def test_agente_rede_mantem_a_rede_no_modo_privado(tmp_path):
     _, s = abrir_privado(tmp_path, extra={"AGENTE_REDE": "1"})
-    assert s == {"SEM_REDE": "", "CONFIG": ""}
+    assert (s["SEM_REDE"], s["CONFIG"]) == ("", "")
 
 
 def test_fora_do_modo_privado_a_rede_continua(tmp_path):
     _, s = abrir_privado(tmp_path, privado=False)
-    assert s == {"SEM_REDE": "", "CONFIG": ""}
+    assert (s["SEM_REDE"], s["CONFIG"]) == ("", "")
 
 
 def test_modo_privado_nao_apaga_a_config_extra_do_usuario(tmp_path):
@@ -257,3 +260,22 @@ def test_modo_privado_nao_apaga_a_config_extra_do_usuario(tmp_path):
     assert s["CONFIG"] == '{"share":"disabled"}'
     assert s["SEM_REDE"] == "1"
     assert "webfetch" in r.stdout  # avisa que o webfetch não foi bloqueado
+
+
+def test_isolamento_de_arquivos_ligado_quando_o_bwrap_funciona(tmp_path):
+    r, s = abrir_privado(tmp_path, privado=False)
+    assert s["ISOLAR"] == "1"
+    assert "grava só no projeto" in r.stdout
+
+
+def test_isolamento_de_arquivos_sem_bwrap_avisa_e_abre(tmp_path):
+    r, s = abrir_privado(tmp_path, bwrap_ok=False, privado=False)
+    assert r.returncode == 0
+    assert s["ISOLAR"] == ""
+    assert "pode gravar fora do projeto" in r.stdout
+
+
+def test_agente_sem_isolamento_desliga_o_isolamento_de_arquivos(tmp_path):
+    r, s = abrir_privado(tmp_path, privado=False, extra={"AGENTE_SEM_ISOLAMENTO": "1"})
+    assert s["ISOLAR"] == ""
+    assert "grava só no projeto" not in r.stdout

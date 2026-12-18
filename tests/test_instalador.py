@@ -169,3 +169,26 @@ def test_iniciar_abre_outro_projeto_com_a_configuracao_deste(tmp_path):
         [str(ROOT / "iniciar.sh")], env={**env, "AGENTE_PROJETO": str(ROOT)}, capture_output=True, text=True, timeout=30
     )
     assert "CONFIG=" in r.stdout.splitlines() and f"PWD={ROOT}" in r.stdout.splitlines()
+
+
+def test_agente_run_usa_a_pasta_de_menos_c_e_recusa_pasta_solta(tmp_path, monkeypatch):
+    projeto = tmp_path / "projeto"
+    projeto.mkdir()
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "opencode").write_text('#!/bin/sh\necho "PWD=$PWD"\necho "ARGS=$*"\n')
+    (bin_dir / "opencode").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
+
+    r = rodar_agente(tmp_path, "run", "-C", str(projeto), "corrija os testes")
+    assert r.returncode == 0, r.stderr
+    assert f"PWD={projeto}" in r.stdout.splitlines()
+    assert "ARGS=run --standalone corrija os testes" in r.stdout.splitlines()
+
+    # a pasta depois da mensagem viraria texto e o agente rodaria na pasta atual
+    r = rodar_agente(tmp_path, "run", "corrija os testes", str(projeto))
+    assert r.returncode == 1
+    assert "agente run -C" in r.stderr
+
+    r = rodar_agente(tmp_path, "run", "-C", str(tmp_path / "nao-existe"), "x")
+    assert r.returncode == 1 and "Pasta não encontrada" in r.stderr

@@ -82,6 +82,7 @@ def test_dicas_para_erros_conhecidos():
     assert "/models" in d.dica("429 FreeUsageLimitError")
     assert "Reconecte" in d.dica("OpencodeConsole.SignedOut: Reconnect OpenCode Console to continue.")
     assert "saldo" in d.dica("1113 Insufficient balance")
+    assert "./iniciar.sh" in d.dica("configuration normalization diagnostic")
     assert d.dica("erro nunca visto") is None
 
 
