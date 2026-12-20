@@ -37,13 +37,13 @@ Responda e escreva comentários em português do Brasil.
   `verificar-edicao`, `repeticao`, `poda`). A lógica
   de cada plugin fica num arquivo sem dependências do OpenCode, testado em `tests/plugins/`
   (`node --test`); o que mais de um plugin usa fica em `.opencode/lib/` (nunca importe de outro plugin).
-- `scripts/mapa_repo.py`: mapa de arquivos e símbolos (skill `mapa-repo`).
+- `.opencode/skills/mapa-repo/scripts/mapa_repo.py`: mapa de arquivos e símbolos (skill `mapa-repo`).
 - `tests/`: testes com `pytest` (e `node --test` para os plugins), sem rede e sem chaves reais.
 
 ## Fluxo de trabalho
 
 1. **Entenda antes de mudar.** Leia os arquivos envolvidos e diga o que encontrou. Em código que
-   você não conhece, comece pelo mapa (`python3 scripts/mapa_repo.py`).
+   você não conhece, comece pelo mapa (skill `mapa-repo`).
 2. **Planeje tarefas com mais de um arquivo ou mais de ~30 linhas** com `/planejar`: ele cria
    `.opencode/plans/<tarefa>/spec.md` (objetivo e critérios de aceite, cada um com o comando que o
    verifica) e `tarefas.md` (passos pequenos ligados aos critérios), e espera aprovação. O usuário

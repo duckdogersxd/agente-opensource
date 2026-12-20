@@ -19,6 +19,7 @@
 #      AGENTE_SO_MOSTRAR=1 ./iniciar.sh   # só mostra a escolha dos modelos e sai
 set -euo pipefail
 cd "$(dirname "$0")"
+RAIZ="$PWD"
 # Ferramentas de desenvolvimento do projeto (ruff, pytest) para o formatador e os testes do agente.
 if [ -d .venv/bin ]; then PATH="$PWD/.venv/bin:$PATH"; export PATH; fi
 
@@ -71,8 +72,13 @@ KAGGLE_MODEL="kaggle/${KAGGLE_LLM_MODEL:-qwen3.6-35b-a3b}"
 # 1º OpenCode Zen: DeepSeek V4.1 Flash (Intelligence Index 41, pesos abertos, ~240 tok/s), que só
 #    funciona dentro do OpenCode. 2º NVIDIA. O Groq gratuito (8 mil tokens/min) não comporta um passo
 #    do agente (~7 mil tokens), por isso fica por último e serve para títulos.
+# Cada provedor com chave entra também na lista de reservas do `agente run` (scripts/run_reserva.py),
+# na mesma ordem; o Groq não, porque o limite gratuito dele não comporta um passo do agente.
+RESERVAS=()
 pick() { # var_da_chave execução advisor rápido títulos
-  if [ -z "${EXEC:-}" ] && [ -n "${!1:-}" ]; then EXEC="$2"; ADVISOR="$3"; FAST="$4"; SMALL="$5"; fi
+  [ -n "${!1:-}" ] || return 0
+  [ "$1" != GROQ_API_KEY ] && RESERVAS+=("$2")
+  if [ -z "${EXEC:-}" ]; then EXEC="$2"; ADVISOR="$3"; FAST="$4"; SMALL="$5"; fi
 }
 pick OPENCODE_API_KEY   "opencode/deepseek-v4.1-flash-free" "opencode/deepseek-v4.1-flash-free" \
                         "opencode/nemotron-3.5-lightning-free" "opencode/nemotron-3.5-lightning-free"
@@ -89,6 +95,7 @@ pick GEMINI_API_KEY     "google/gemini-3.5-flash-lite" "google/gemini-3.5-flash-
                         "google/gemini-3.5-flash-lite"
 pick ZHIPU_API_KEY      "zai/glm-4.7-flash" "zai/glm-4.7-flash" "zai/glm-4.7-flash" "zai/glm-4.7-flash"
 pick GROQ_API_KEY       "groq/qwen/qwen3.8-27b" "groq/openai/gpt-oss-120b" "groq/openai/gpt-oss-20b" "groq/openai/gpt-oss-20b"
+[ "$KAGGLE_OK" = 1 ] && RESERVAS+=("$KAGGLE_MODEL")
 if [ -z "${EXEC:-}" ] && [ "$KAGGLE_OK" = 1 ]; then
   EXEC="$KAGGLE_MODEL"; ADVISOR="$KAGGLE_MODEL"; FAST="$KAGGLE_MODEL"; SMALL="$KAGGLE_MODEL"
 fi
@@ -129,12 +136,27 @@ if [ "$PRIVADO" = 1 ]; then AUX_DEFAULT="$OPENCODE_MODEL"
 elif [ "$KAGGLE_OK" = 1 ]; then AUX_DEFAULT="$KAGGLE_MODEL"; else AUX_DEFAULT="$OPENCODE_FAST_MODEL"; fi
 export OPENCODE_AUX_MODEL="${OPENCODE_AUX_MODEL:-$AUX_DEFAULT}"
 
+# Reservas do `agente run`: os modelos de execução dos outros provedores com chave. No modo privado,
+# nenhuma (a conversa não sai do Kaggle). AGENTE_RESERVAS="p/m1 p/m2" define à mão; AGENTE_SEM_RESERVA=1
+# desliga.
+if [ -z "${AGENTE_RESERVAS+x}" ]; then
+  AGENTE_RESERVAS=""
+  if [ "$PRIVADO" = 0 ]; then
+    for m in "${RESERVAS[@]}"; do
+      [ "$m" != "$OPENCODE_MODEL" ] && AGENTE_RESERVAS+="${AGENTE_RESERVAS:+ }$m"
+    done
+  fi
+fi
+[ -n "${AGENTE_SEM_RESERVA:-}" ] && AGENTE_RESERVAS=""
+export AGENTE_RESERVAS
+
 echo "Advisor:   $OPENCODE_STRONG_MODEL"
 echo "Execução:  $OPENCODE_MODEL"
 echo "Rápido:    $OPENCODE_FAST_MODEL"
 echo "Títulos:   $OPENCODE_SMALL_MODEL"
 echo "Resumos:   $OPENCODE_COMPACTION_MODEL"
 echo "Auxiliar:  $OPENCODE_AUX_MODEL $( [ "$KAGGLE_OK" = 1 ] && echo '(Kaggle no ar)' || echo '(Kaggle fora do ar)')"
+[ -n "$AGENTE_RESERVAS" ] && echo "Reservas:  ${AGENTE_RESERVAS// /, } (agente run troca sozinho quando a cota acaba)"
 [ "$PRIVADO" = 1 ] && echo "(modo privado: Execução no Kaggle, as outras camadas também, salvo as que você definiu)"
 
 # Isolamento de arquivos: os comandos de terminal do agente rodam pelo bwrap (plugin ambiente-seguro +
@@ -218,6 +240,8 @@ fi
 # (o serviço em segundo plano do OpenCode 2 não veria o .env) e fecha junto com o terminal.
 if [ "${1:-}" = run ]; then
   shift
+  # Com reservas, o run continua a mesma sessão noutro modelo quando a cota acaba.
+  [ -n "$AGENTE_RESERVAS" ] && exec python3 "$RAIZ/scripts/run_reserva.py" "$@"
   exec opencode run --standalone "$@"
 fi
 exec opencode --standalone "$@"

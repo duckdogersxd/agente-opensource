@@ -101,12 +101,21 @@ Dentro do OpenCode:
 | `/executar-plano [plano]` | Executa as tarefas de um plano aprovado, rodando `make check` a cada uma (até 3 tentativas; para em dúvida; nunca faz commit), e no fim confere cada critério de aceite |
 | `/entregar` | Verifica, chama o revisor, confere o plano, resume o diff e propõe commit, PR e o arquivamento do plano; só faz commit com o seu "sim" |
 | `/uso [horas]` | Alertas (orçamento, limite do provedor no fim, novas tentativas em sequência), requisições, erros 429/5xx, latência, tokens, cache e limite restante por provedor (registro local). Com `AGENTE_ORCAMENTO=opencode=5M,...` no `.env` das chaves, mostra o orçamento do dia e o agente avisa quando estourar; `make uso-csv` exporta tudo em CSV |
-| `/models` | Troca o modelo da sessão (por exemplo, quando um provedor gratuito esgota) |
-| `/undo` e `/redo` | Desfaz e refaz a última resposta, inclusive os arquivos editados (não desfaz comandos de terminal) |
+| `/models` | Troca o modelo da sessão (por exemplo, quando um provedor gratuito esgota). No `agente run` a troca é sozinha: veja "Modelos de reserva" abaixo |
+| `/undo` e `/redo` | Desfaz e refaz a última resposta, inclusive os arquivos que ela mudou, também pelo terminal. O OpenCode 2.6.4 tira um snapshot do projeto a cada passo, sempre (não há opção para ligar ou desligar) |
 | `/compact` | Resume a conversa agora, para liberar contexto |
 
 O agente formata os arquivos que edita (ruff para Python) e espera e tenta de novo quando um provedor
 responde 429 (plugin `.opencode/plugins/retry-429`).
+
+**Modelos de reserva no `agente run`.** Quando a cota do modelo acaba (ou o provedor responde 429,
+recusa a chave ou cai) e as novas tentativas não resolvem, o `agente run` continua **a mesma sessão** no
+modelo de execução do próximo provedor com chave, na ordem da escolha automática (o Groq fica de fora:
+o limite gratuito dele não comporta um passo). O que já foi feito continua lá, e o novo modelo recebe o
+pedido original mais "continue de onde parou". A lista aparece ao abrir (`Reservas:`);
+`AGENTE_RESERVAS="provedor/modelo ..."` define outra e `AGENTE_SEM_RESERVA=1` desliga. No modo privado
+não há reservas, porque a conversa não sai do Kaggle. Na interface, a troca continua manual (`/models`):
+o OpenCode 2 não deixa um plugin trocar de provedor no meio da sessão.
 
 **Memória entre sessões** (plugin `.opencode/plugins/memoria`): peça "lembre que…" e o agente usa
 `memoria_salvar`, que **sempre pede sua aprovação**. As 8 memórias mais recentes entram no contexto de
@@ -120,8 +129,15 @@ Para ver ou exportar tudo o que o agente lembra: `make memorias` (Markdown).
 contexto em relação ao limite e o cache, e os momentos em que o resumo da conversa entra, o modelo muda,
 o cache se perde ou um limite estoura. O fluxo completo está em [docs/contexto.md](docs/contexto.md).
 
-**Mapa do repositório** (skill `mapa-repo`): `python3 scripts/mapa_repo.py [pasta] [--filtro palavra]`
+**Mapa do repositório** (skill `mapa-repo`): `python3 .opencode/skills/mapa-repo/scripts/mapa_repo.py [pasta] [--filtro palavra]`
 lista arquivos e símbolos com a linha, para o agente se orientar sem LSP.
+
+**Skills em outros agentes** (`agente skills exportar`): cria links das skills deste repositório
+(`tdd`, `diagnosing-bugs`, `grilling`, `handoff`, `mapa-repo`) em `~/.claude/skills` (Claude Code) e
+`~/.agents/skills`; `--para claude` ou `--para agents` escolhe uma pasta só. Por serem links, o
+`agente atualizar` já as atualiza. `agente skills` mostra onde estão e `agente skills remover` apaga
+só os links deste repositório; uma skill sua de mesmo nome nunca é tocada. O OpenCode também lê essas
+pastas e, com a mesma skill no projeto e nelas, mostra uma só (testado no 2.6.4).
 
 Servidor próprio no Kaggle (opcional), com a cota e os comandos: [docs/kaggle.md](docs/kaggle.md).
 
@@ -198,13 +214,13 @@ vulnerabilidade: [SECURITY.md](SECURITY.md).
 ## Limitações conhecidas
 
 - Os limites e os modelos gratuitos mudam com frequência. O `./iniciar.sh` avisa quando um modelo escolhido sumiu do catálogo e, numa linha, quando entram ou saem modelos gratuitos (com o comando do benchmark de agente para avaliar os novos); `make catalogo` lista tudo.
-- Não há troca automática de provedor durante a sessão; se um falhar, use `/models`.
+- Na interface, não há troca automática de provedor durante a sessão; se um falhar, use `/models` (no `agente run`, a troca é sozinha).
 - O túnel rápido da Cloudflare às vezes recusa IPs do Kaggle (erro 429): o servidor tenta 4 vezes e depois usa o localhost.run.
 - A URL do túnel muda a cada `up` (o `.env.kaggle` é atualizado sozinho; reabra o `./iniciar.sh`).
 - T4 não tem bf16, e um prompt longo (30 mil tokens ou mais) leva dezenas de segundos até o primeiro token.
 - O agente não tem LSP (ir para a definição, achar referências). O OpenCode aceita `lsp` na configuração,
   mas não inicia o servidor (testado no 2.5.1 em 16/12/2026; o 2.6.4 também não traz ferramenta de LSP). No lugar, o plugin `verificar-edicao` roda `ruff`/`shellcheck`
-  depois de cada edição e mostra os problemas ao modelo no mesmo passo, e o `scripts/mapa_repo.py` lista os símbolos.
+  depois de cada edição e mostra os problemas ao modelo no mesmo passo, e o `.opencode/skills/mapa-repo/scripts/mapa_repo.py` lista os símbolos.
 - O `/uso` só vê o que passa por este OpenCode, e o Zen não informa o limite restante nos cabeçalhos.
 
 ## Contribuindo

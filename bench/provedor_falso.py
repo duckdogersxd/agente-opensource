@@ -10,6 +10,9 @@ provedores reais:
   tokens_entrada=T    o primeiro passo declara T tokens de entrada (provoca a compactação quando
                       passa do corte do modelo falso)
   resumo_valido=False o resumo não segue o modelo de títulos que o OpenCode exige
+  sem_cota="agente"   o modelo com esse nome responde "cota gratuita esgotada" (429 FreeUsageLimit),
+                      como o Zen; outro modelo (falso/reserva) segue o roteiro: o agente run deve
+                      continuar a sessão nele. `modelos` guarda os modelos pedidos, na ordem
   leituras=N          pede a mesma leitura N vezes seguidas, como um modelo em laço (o plugin
                       repeticao deve avisar); `ultimo_resultado` guarda o que o modelo recebeu e
                       `podadas`, quantas saídas chegaram cortadas pelo plugin poda no último pedido
@@ -104,8 +107,17 @@ def eventos_sse(conteudo: str | None, chamada: dict | None, tokens_entrada: int,
 class Provedor:
     """Estado do roteiro, compartilhado entre as requisições."""
 
-    def __init__(self, falhas_429: int = 0, tokens_entrada: int = 500, resumo_valido: bool = True, leituras: int = 1):
+    def __init__(
+        self,
+        falhas_429: int = 0,
+        tokens_entrada: int = 500,
+        resumo_valido: bool = True,
+        leituras: int = 1,
+        sem_cota: str | None = None,
+    ):
         self.falhas_429 = falhas_429
+        self.sem_cota = sem_cota
+        self.modelos: list[str] = []
         self.leituras = leituras
         self.ultimo_resultado = ""
         self.podadas = 0
@@ -119,7 +131,13 @@ class Provedor:
     def responder(self, corpo: dict) -> tuple[int, dict, list[dict] | dict]:
         """(status, cabeçalhos extras, eventos SSE ou corpo JSON)."""
         tipo = tipo_do_pedido(corpo)
+        modelo_pedido = str(corpo.get("model", ""))
         with self.trava:
+            if tipo in ("agente", "resultado"):
+                self.modelos.append(modelo_pedido)
+                if self.sem_cota and modelo_pedido == self.sem_cota:
+                    erro = {"error": {"message": "FreeUsageLimitError: Free usage limit reached", "code": 429}}
+                    return 429, {}, erro
             self.pedidos.append({"tipo": tipo, "mensagens": len(corpo.get("messages") or []), "t": time.time()})
             if tipo in ("agente", "resultado") and self.falhas_429 > 0:
                 self.falhas_429 -= 1

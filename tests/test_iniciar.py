@@ -165,6 +165,31 @@ TODAS = {
 }
 
 
+def test_reservas_do_run_sao_os_outros_provedores_na_ordem_sem_o_groq(tmp_path):
+    chaves = {k: "teste" for k in ("OPENCODE_API_KEY", "NVIDIA_API_KEY", "KILO_API_KEY", "GROQ_API_KEY")}
+    _, c = rodar(tmp_path, chaves)
+    assert c["Reservas"].split(", ") == ["nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b", "kilo/kilo-auto/free"]
+
+
+def test_sem_outro_provedor_nao_ha_reservas(tmp_path):
+    _, c = rodar(tmp_path, {"OPENCODE_API_KEY": "teste", "GROQ_API_KEY": "teste"})
+    assert "Reservas" not in c
+
+
+def test_reservas_definidas_a_mao_ou_desligadas(tmp_path):
+    chaves = {"OPENCODE_API_KEY": "teste", "NVIDIA_API_KEY": "teste"}
+    _, c = rodar(tmp_path, chaves, {"AGENTE_RESERVAS": "zai/glm-4.7-flash"})
+    assert c["Reservas"] == "zai/glm-4.7-flash"
+    _, c = rodar(tmp_path, chaves, {"AGENTE_SEM_RESERVA": "1"})
+    assert "Reservas" not in c
+
+
+def test_execucao_fixada_nao_aparece_nas_reservas(tmp_path):
+    chaves = {"OPENCODE_API_KEY": "teste", "NVIDIA_API_KEY": "teste"}
+    _, c = rodar(tmp_path, chaves, {"OPENCODE_MODEL": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b"})
+    assert c["Reservas"] == "opencode/deepseek-v4.1-flash-free"
+
+
 def test_execucao_no_kaggle_e_modo_privado_nada_sai_para_outros_provedores(tmp_path):
     """Quem fixa o Kaggle para código confidencial não pode vazar a conversa por outra camada."""
     r, c = rodar(tmp_path, TODAS, {"OPENCODE_MODEL": "kaggle/qwen3.6-35b-a3b"})
@@ -172,6 +197,7 @@ def test_execucao_no_kaggle_e_modo_privado_nada_sai_para_outros_provedores(tmp_p
     for camada in ("Advisor", "Execução", "Rápido", "Títulos", "Resumos", "Auxiliar"):
         assert c[camada] == "kaggle/qwen3.6-35b-a3b", camada
     assert "modo privado" in r.stdout
+    assert "Reservas" not in c  # o agente run também não troca para fora do Kaggle
 
 
 def test_modo_privado_respeita_camada_definida_de_proposito(tmp_path):

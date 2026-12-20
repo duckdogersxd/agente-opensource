@@ -8,6 +8,22 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- **Modelos de reserva no `agente run`**: quando a cota acaba (ou vem 429, chave recusada ou 5xx), a
+  mesma sessão continua no modelo de execução do próximo provedor com chave (`scripts/run_reserva.py`).
+  A lista aparece ao abrir (`Reservas:`); `AGENTE_RESERVAS` define outra e `AGENTE_SEM_RESERVA=1`
+  desliga. Sem reservas no modo privado. Cenário `reserva` no `bench/resiliencia.py`.
+- **`agente skills [exportar|remover]`**: links das skills em `~/.claude/skills` e `~/.agents/skills`,
+  para o Claude Code e outros agentes (`scripts/exportar_skills.py`).
+
+### Corrigido
+
+- A skill `mapa-repo` mandava rodar `scripts/mapa_repo.py`, que só existe neste repositório: com o
+  `agente` em outro projeto ela não funcionava. O script agora fica na pasta da skill.
+- README: o `/undo` desfaz também o que mudou pelo terminal (testado no 2.6.4); o OpenCode tira
+  snapshots sempre, sem opção de configuração.
+- O aviso do `retry-429` sugeria a Cerebras; agora sugere o Kilo ou a NVIDIA e lembra que o
+  `agente run` troca sozinho.
+
 - Ideias do DeepSeek Harness (`docs/skills-origem.md`):
   - **Landlock quando o bwrap não pode rodar** (contêineres): o terminal do agente continua gravando só
     no projeto, em `/tmp` e nos caches, sem ler as credenciais nem o ambiente do OpenCode

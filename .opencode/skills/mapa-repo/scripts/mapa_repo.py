@@ -5,9 +5,9 @@ Substitui em parte o LSP, que o OpenCode 2 não tem: dá ao agente uma visão do
 gastando poucos tokens, para ele saber o que ler antes de abrir arquivos.
 
 Uso:
-  python3 scripts/mapa_repo.py                      # repositório atual
-  python3 scripts/mapa_repo.py src/ --max-linhas 150
-  python3 scripts/mapa_repo.py . --filtro frete     # só arquivos/símbolos com "frete"
+  python3 .opencode/skills/mapa-repo/scripts/mapa_repo.py                      # repositório atual
+  python3 .opencode/skills/mapa-repo/scripts/mapa_repo.py src/ --max-linhas 150
+  python3 .opencode/skills/mapa-repo/scripts/mapa_repo.py . --filtro frete     # só arquivos/símbolos com "frete"
 
 Só biblioteca padrão. Python é lido com `ast`; JS/TS, shell, Go e Rust com expressões regulares
 (rápido e sem dependências, mas pode perder símbolos escritos de forma incomum).

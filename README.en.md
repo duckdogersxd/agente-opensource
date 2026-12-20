@@ -28,7 +28,7 @@ parts:
   review and propose the commit), TDD and debugging skills, compaction tuned for 64k contexts.
 - **Memory and usage you can see**: facts saved across sessions (each save needs your approval), `/uso`
   showing requests, 429 errors, tokens, cache and each provider's remaining limit, and a repository
-  map (`scripts/mapa_repo.py`) to make up for the missing LSP.
+  map (`.opencode/skills/mapa-repo/scripts/mapa_repo.py`) to make up for the missing LSP.
 - **Kaggle server without surprises**: respects the weekly GPU quota, creates a new key per deploy and
   shuts down after 20 idle minutes.
 
