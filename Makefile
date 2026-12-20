@@ -22,7 +22,7 @@ atualizar-opencode: ## Instala a versão testada do OpenCode, com cópia do banc
 lint: ## Lint de Python e shell
 	$(VENV)/bin/ruff check .
 	$(VENV)/bin/ruff format --check .
-	$(VENV)/bin/shellcheck iniciar.sh scripts/*.sh scripts/agente .opencode/bin/*
+	$(VENV)/bin/shellcheck iniciar.sh scripts/*.sh scripts/agente .opencode/bin/isolar
 
 format: ## Formata o código Python
 	$(VENV)/bin/ruff format .

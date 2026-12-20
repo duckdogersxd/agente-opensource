@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import { mapaDeLimites } from "../../.opencode/lib/limites.ts"
 import {
   alertas,
   arquivosDeUso,
@@ -10,7 +11,6 @@ import {
   inicioDoDia,
   lerLinhas,
   lerOrcamento,
-  mapaDeLimites,
   mensagemSegura,
   type Registro,
   resumir,

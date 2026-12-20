@@ -59,6 +59,31 @@ Exemplo real (16/12/2026, `scripts/acompanhar.py --historico`, quando o resumo a
 O `ALERTA` das 18:13:28 é um passo em que o provedor descartou o cache: os 136 mil tokens foram cobrados
 inteiros. Esse tipo de passo só aparece quando se acompanha passo a passo.
 
+## Antes do resumo: a poda das saídas antigas
+
+Saídas grandes de ferramentas (um arquivo lido inteiro, um log de testes) costumam ser a maior parte do
+contexto. Quando o pedido passa de 40% do limite do modelo, o plugin `poda` corta, **só no pedido
+enviado**, as saídas de ferramenta com mais de 8.192 caracteres: ficam os 4.096 primeiros, um aviso de
+quantos caracteres saíram e os 1.024 últimos. As 4 saídas mais recentes nunca são cortadas, e o
+histórico da sessão continua completo (o `/undo`, o `/export` e o resumo veem tudo).
+
+- O provedor informa menos tokens, então o resumo, que custa uma chamada e perde detalhe, chega mais
+  tarde.
+- O corte é sempre o mesmo para a mesma saída: o começo da conversa fica estável entre os passos e o
+  cache só perde o trecho cortado, uma vez.
+- Se o modelo precisar do meio cortado, o aviso diz para rodar a ferramenta de novo.
+- `AGENTE_SEM_PODA=1` desliga. O cenário `poda` do `bench/resiliencia.py` confere no OpenCode real que o
+  modelo recebe as saídas antigas cortadas e as recentes inteiras.
+
+## Modelo em laço: o aviso de repetição
+
+Modelos menores às vezes repetem a mesma chamada (ler o mesmo arquivo, rodar o mesmo teste sem mudar
+nada) e gastam a cota sem avançar. O plugin `repeticao` conta chamadas idênticas seguidas (mesma
+ferramenta, mesmos argumentos) e anexa um lembrete ao resultado: curto na 3ª ("analise o resultado
+anterior"), detalhado na 5ª e na 8ª, com a ferramenta e os argumentos. Só avisa, não bloqueia; uma
+chamada diferente zera a contagem. O cenário `repeticao` do `bench/resiliencia.py` confere que o modelo
+recebe o lembrete.
+
 ## Quando estoura um limite de uso (429, cota, 503)
 
 1. O plugin `retry-429` espera e tenta de novo **no mesmo modelo**: 15, 30, 60 e 120 s no 429, até ~4 min

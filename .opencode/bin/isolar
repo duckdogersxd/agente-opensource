@@ -7,10 +7,52 @@
 #                             (pastas separadas por ":"). Pastas de credenciais ficam vazias.
 #   AGENTE_SEM_REDE=1         sem rede (modo privado): localhost funciona, internet não.
 #
+#   AGENTE_ISOLADOR=landlock  usa o Landlock (landlock.py) no lugar do bwrap, quando o bwrap não pode
+#                             rodar (dentro de contêineres). Mesmo limite de arquivos, mas sem cortar
+#                             a rede: com AGENTE_SEM_REDE=1, recusa.
+#
 # Mesmo usuário e mesmos arquivos visíveis; nada é copiado. Regras de permissão só olham o texto do
-# comando (python3 -c "open(...)" passaria); aqui quem barra é o kernel. Sem bwrap, falha em vez de
-# rodar o comando sem isolamento.
+# comando (python3 -c "open(...)" passaria); aqui quem barra é o kernel. Sem isolador, falha em vez
+# de rodar o comando sem isolamento.
 set -u
+aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+shell_real="${AGENTE_SHELL_REAL:-/bin/sh}"
+HOME="${HOME:-/sem-pasta-pessoal}"
+
+# Onde o comando pode gravar e o que ele não pode ver (os dois isoladores usam as mesmas listas).
+gravavel=(/tmp /var/tmp)
+projeto="${AGENTE_PROJETO_DIR:-}"
+if [ -n "$projeto" ] && [ -d "$projeto" ]; then
+  gravavel+=("$projeto")
+  # Worktree ou subpasta de um repositório: o .git de verdade fica fora do projeto.
+  comum="$(git -C "$projeto" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
+  [ -n "$comum" ] && gravavel+=("$comum")
+fi
+for p in .cache .npm .cargo go .local/share/pnpm .bun .yarn .m2 .gradle .rustup .deno; do
+  gravavel+=("$HOME/$p")
+done
+IFS=: read -r -a extras <<<"${AGENTE_GRAVAVEL:-}"
+gravavel+=("${extras[@]}")
+# Credenciais: as policies já negam essas pastas às ferramentas, mas o terminal lê o que quiser.
+pastas_negadas=("${AGENTE_CHAVES_DIR:-$HOME/.config/agente-chaves}" "$HOME/.ssh" "$HOME/.aws" "$HOME/.kaggle"
+  "$HOME/.gnupg")
+arquivos_negados=("$HOME/.local/share/opencode/auth.json" "$HOME/.netrc" "$HOME/.git-credentials")
+
+if [ "${AGENTE_ISOLADOR:-bwrap}" = landlock ]; then
+  if [ "${AGENTE_SEM_REDE:-}" = 1 ]; then
+    echo "isolar: o Landlock não corta a rede; o comando não rodou (modo privado precisa do bwrap, ou abra com AGENTE_REDE=1)" >&2
+    exit 126
+  fi
+  if [ "${AGENTE_ISOLAR_ARQUIVOS:-}" != 1 ]; then
+    exec "$shell_real" "$@"
+  fi
+  args=(--gravavel)
+  for p in "${gravavel[@]}"; do [ -n "$p" ] && [ -d "$p" ] && args+=("$p"); done
+  args+=(--negado)
+  for p in "${pastas_negadas[@]}" "${arquivos_negados[@]}"; do [ -e "$p" ] && args+=("$p"); done
+  exec python3 -I "$aqui/landlock.py" "${args[@]}" -- "$shell_real" "$@"
+fi
+
 if ! command -v bwrap >/dev/null 2>&1; then
   echo "isolar: bwrap não encontrado; o comando não rodou sem isolamento (instale o pacote bubblewrap, ou abra com AGENTE_SEM_ISOLAMENTO=1 e, no modo privado, AGENTE_REDE=1)" >&2
   exit 126
@@ -19,28 +61,13 @@ fi
 args=()
 if [ "${AGENTE_ISOLAR_ARQUIVOS:-}" = 1 ]; then
   args+=(--ro-bind / / --dev-bind /dev /dev --proc /proc)
-  gravavel=(/tmp /var/tmp)
-  projeto="${AGENTE_PROJETO_DIR:-}"
-  if [ -n "$projeto" ] && [ -d "$projeto" ]; then
-    gravavel+=("$projeto")
-    # Worktree ou subpasta de um repositório: o .git de verdade fica fora do projeto.
-    comum="$(git -C "$projeto" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-    [ -n "$comum" ] && gravavel+=("$comum")
-  fi
-  for p in .cache .npm .cargo go .local/share/pnpm .bun .yarn .m2 .gradle .rustup .deno; do
-    gravavel+=("$HOME/$p")
-  done
-  IFS=: read -r -a extras <<<"${AGENTE_GRAVAVEL:-}"
-  gravavel+=("${extras[@]}")
   for p in "${gravavel[@]}"; do
     [ -n "$p" ] && [ -d "$p" ] && args+=(--bind "$p" "$p")
   done
-  # Credenciais: as policies já negam essas pastas às ferramentas, mas o terminal lê o que quiser.
-  for p in "${AGENTE_CHAVES_DIR:-$HOME/.config/agente-chaves}" "$HOME/.ssh" "$HOME/.aws" "$HOME/.kaggle" \
-    "$HOME/.gnupg"; do
+  for p in "${pastas_negadas[@]}"; do
     [ -d "$p" ] && args+=(--tmpfs "$p")
   done
-  for f in "$HOME/.local/share/opencode/auth.json" "$HOME/.netrc" "$HOME/.git-credentials"; do
+  for f in "${arquivos_negados[@]}"; do
     [ -f "$f" ] && args+=(--ro-bind /dev/null "$f")
   done
 else
@@ -48,4 +75,4 @@ else
 fi
 [ "${AGENTE_SEM_REDE:-}" = 1 ] && args+=(--unshare-net)
 
-exec bwrap "${args[@]}" -- "${AGENTE_SHELL_REAL:-/bin/sh}" "$@"
+exec bwrap "${args[@]}" -- "$shell_real" "$@"

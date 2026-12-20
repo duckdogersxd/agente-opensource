@@ -31,16 +31,6 @@ export function resumir(saida: string, max = 20): string {
   return [...linhas.slice(0, max), `… mais ${linhas.length - max} linha(s)`].join("\n")
 }
 
-type Resultado = { content: string | { type: string; text?: string }[]; [k: string]: unknown }
-
-/** Acrescenta um bloco de texto ao resultado de uma ferramenta. */
-export function anexar(resultado: Resultado, texto: string): Resultado {
-  const content = Array.isArray(resultado.content)
-    ? [...resultado.content, { type: "text", text: texto }]
-    : `${resultado.content}\n\n${texto}`
-  return { ...resultado, content }
-}
-
 /**
  * Roda o linter no arquivo. undefined: não há linter para ele (ou não foi possível rodar);
  * "": sem problemas; senão, o texto para anexar ao resultado da edição.

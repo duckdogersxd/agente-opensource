@@ -4,7 +4,8 @@
  * sem gastar outro rodando o lint. Arquivo limpo ou linter ausente: o resultado não muda.
  */
 import { Plugin } from "@opencode/plugin"
-import { anexar, verificar } from "./verificacao.ts"
+import { anexar } from "../../lib/resultado.ts"
+import { verificar } from "./verificacao.ts"
 
 const FERRAMENTAS_DE_EDICAO = new Set(["edit", "write"])
 
