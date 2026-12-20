@@ -8,6 +8,19 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- Ideias do DeepSeek Harness (`docs/skills-origem.md`):
+  - **Landlock quando o bwrap não pode rodar** (contêineres): o terminal do agente continua gravando só
+    no projeto, em `/tmp` e nos caches, sem ler as credenciais nem o ambiente do OpenCode
+    (`.opencode/bin/landlock.py`; `AGENTE_SEM_LANDLOCK=1` não tenta). No modo privado, sem o bwrap, o
+    comando é recusado em vez de rodar com rede.
+  - **Plugin `repeticao`**: avisa o modelo na 3ª, 5ª e 8ª chamada idêntica seguida.
+  - **Plugin `poda`**: acima de 40% do contexto, corta no pedido as saídas grandes de ferramentas
+    antigas (começo + aviso + fim), adiando o resumo; o histórico fica completo (`AGENTE_SEM_PODA=1`
+    desliga).
+  - Cenários `repeticao` e `poda` no `bench/resiliencia.py` (provedor falso com chamadas em laço),
+    rodados na CI.
+- CI também nos pushes para a branch `dev`, a versão completa do projeto; a `main` segue com a v1.0 enxuta.
+
 - Gateways: Kilo entra na escolha automática antes do OpenRouter (`kilo-auto/free` fez 4/4 no benchmark
   de agente, com ~200 req/hora grátis). AIHubMix (GLM-5.3 completo grátis, após depósito de US$ 1) e
   Vercel AI Gateway (US$ 5/mês, só com cartão; tem o DeepSeek do Zen como reserva paga) ficam

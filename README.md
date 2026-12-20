@@ -36,8 +36,11 @@ Sua máquina                                     Kaggle (2× T4, cota semanal de
   agente (corrigir bug, implementar com testes, renomear em vários arquivos, arquivo grande).
 - **Segredos fora do alcance do agente**: as chaves ficam fora do repositório, e leitura, `grep` e
   terminal nessa pasta são negados.
-- **Terminal isolado pelo kernel** (Linux, `bwrap`): os comandos do agente só gravam no projeto, em
-  `/tmp` e nos caches de pacotes, e não enxergam as pastas de credenciais.
+- **Terminal isolado pelo kernel** (Linux, `bwrap`, ou o Landlock dentro de contêineres): os comandos do
+  agente só gravam no projeto, em `/tmp` e nos caches de pacotes, e não enxergam as pastas de credenciais.
+- **Proteções para modelos gratuitos**: o modelo é avisado quando repete a mesma ferramenta em laço
+  (plugin `repeticao`) e, com o contexto acima de 40%, as saídas grandes de ferramentas antigas são
+  cortadas no pedido (plugin `poda`), adiando o resumo da conversa.
 - **Fluxo de engenharia embutido**: `AGENTS.md` enxuto, `/planejar` → aprovar → `/executar-plano` →
   `/revisar` → `/entregar`, skills de TDD e de depuração, compaction ajustada para contextos de 64k.
 - **Memória e uso visíveis**: fatos salvos entre sessões (com aprovação) e `/uso` mostrando requisições,
@@ -174,7 +177,7 @@ kaggle/servidor_llm.py   script que roda no Kaggle (llama.cpp + túnel)
 bench/                   benchmarks (modelos e tarefas de agente) e medição de contexto
 scripts/                 comando agente, instalador, chaves, provedores, diagnóstico e mapa do repositório
 modelos/                 AGENTS.md inicial usado pelo agente init
-.opencode/               comandos, skills e plugins (memoria, uso, retry-429, ambiente-seguro, verificar-edicao)
+.opencode/               comandos, skills e plugins (memoria, uso, retry-429, ambiente-seguro, verificar-edicao, repeticao, poda)
 docs/                    modelos, contexto e resumos, Kaggle, segurança, provedores, origem das skills
 tests/                   testes (pytest), sem rede e sem chaves
 ```
@@ -187,7 +190,7 @@ servidor do Kaggle: com `OPENCODE_MODEL=kaggle/...`, todas as camadas ficam nele
 agente perde a rede: o terminal roda sem rede pelo `bwrap` e `webfetch`/`websearch` são bloqueados
 (`AGENTE_REDE=1` libera; veja [docs/seguranca.md](docs/seguranca.md)).
 Os comandos de terminal do agente não enxergam as chaves (plugin `ambiente-seguro`) e, no Linux com
-`bwrap`, só gravam no projeto, em `/tmp` e nos caches (`AGENTE_SEM_ISOLAMENTO=1` desliga;
+`bwrap` (ou com o Landlock, dentro de contêineres), só gravam no projeto, em `/tmp` e nos caches (`AGENTE_SEM_ISOLAMENTO=1` desliga;
 `AGENTE_GRAVAVEL=/pasta1:/pasta2` libera mais pastas). Detalhes:
 [docs/seguranca.md](docs/seguranca.md). Para relatar uma
 vulnerabilidade: [SECURITY.md](SECURITY.md).

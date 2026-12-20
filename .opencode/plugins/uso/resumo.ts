@@ -75,18 +75,6 @@ export function mensagemSegura(m: string | undefined): string | undefined {
   return t.slice(0, 160)
 }
 
-/** provedor/modelo -> limite de contexto, a partir de ctx.model.list() (aceita {data: [...]} ou a lista). */
-export function mapaDeLimites(lista: unknown): Map<string, number> {
-  const itens: any[] = Array.isArray(lista) ? lista : Array.isArray((lista as any)?.data) ? (lista as any).data : []
-  const mapa = new Map<string, number>()
-  for (const m of itens) {
-    const contexto = m?.limit?.context
-    const id = m?.modelID ?? m?.id
-    if (typeof contexto === "number" && m?.providerID && id) mapa.set(`${m.providerID}/${id}`, contexto)
-  }
-  return mapa
-}
-
 /** Host sem caminho nem parâmetros (ex.: api.groq.com). */
 export function hostDe(url: string | undefined): string | undefined {
   if (!url) return undefined

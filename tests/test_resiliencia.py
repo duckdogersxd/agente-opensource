@@ -126,3 +126,35 @@ def test_todo_modelo_das_camadas_vai_para_o_provedor_falso():
     assert set(res.CAMADAS) >= {"OPENCODE_MODEL", "OPENCODE_COMPACTION_MODEL", "OPENCODE_SMALL_MODEL"}
     cfg = res.config_do_provedor(1234)
     assert cfg["providers"]["falso"]["settings"]["baseURL"] == "http://127.0.0.1:1234/v1"
+
+
+def test_em_laco_pede_a_mesma_leitura_e_guarda_o_que_o_modelo_recebeu(provedor):
+    p, url = provedor(leituras=3)
+    conversa = [USUARIO]
+    for i in range(3):
+        eventos = pedir(url, conversa)
+        assert any(e["choices"] and e["choices"][0]["delta"].get("tool_calls") for e in eventos), i
+        conversa = [*conversa, {"role": "assistant", "tool_calls": []}, {"role": "tool", "content": f"# README {i}"}]
+    texto = "".join(e["choices"][0]["delta"].get("content") or "" for e in pedir(url, conversa) if e["choices"])
+    assert texto == pf.RESPOSTA_FINAL
+    assert p.ultimo_resultado == "# README 2"
+
+
+def test_avaliar_exige_o_lembrete_no_cenario_de_repeticao():
+    esperado = res.CENARIOS["repeticao"][1]
+    base = {"resposta": pf.RESPOSTA_FINAL, "erros": [], "retries": 0, "resumos": 0}
+    assert res.avaliar({**base, "ultimo_resultado": "...\n[repetição] Esta é a 3ª"}, esperado, 5)[0]
+    ok, detalhe = res.avaliar({**base, "ultimo_resultado": "# README"}, esperado, 5)
+    assert not ok and "sem lembrete" in detalhe
+
+
+def test_avaliar_exige_saidas_cortadas_no_cenario_de_poda():
+    esperado = res.CENARIOS["poda"][1]
+    base = {"resposta": pf.RESPOSTA_FINAL, "erros": [], "retries": 0, "resumos": 0}
+    assert res.avaliar({**base, "podadas": 4}, esperado, 5)[0]
+    assert not res.avaliar({**base, "podadas": 0}, esperado, 5)[0]
+
+
+def test_a_marca_da_poda_e_a_mesma_do_plugin():
+    plugin = (ROOT / ".opencode/plugins/poda/logica.ts").read_text()
+    assert f'MARCA = "{pf.MARCA_DA_PODA}"' in plugin

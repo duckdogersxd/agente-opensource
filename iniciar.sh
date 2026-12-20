@@ -141,11 +141,18 @@ echo "Auxiliar:  $OPENCODE_AUX_MODEL $( [ "$KAGGLE_OK" = 1 ] && echo '(Kaggle no
 # .opencode/bin/isolar) com o disco só para leitura, menos o projeto, /tmp e os caches de pacotes, e
 # sem ver as pastas de credenciais. As regras de permissão só olham o texto do comando, e um
 # python3 -c "open(...)" passava por elas (visto num teste real). AGENTE_SEM_ISOLAMENTO=1 desliga;
-# AGENTE_GRAVAVEL=/pasta1:/pasta2 libera mais pastas.
+# AGENTE_GRAVAVEL=/pasta1:/pasta2 libera mais pastas. Quando o bwrap não pode rodar (dentro de
+# contêineres), o mesmo limite de arquivos vem do Landlock do kernel (.opencode/bin/landlock.py);
+# AGENTE_SEM_LANDLOCK=1 não tenta o Landlock.
 if [ -z "${AGENTE_SEM_ISOLAMENTO:-}" ] && [ "$(uname -s)" = Linux ]; then
   if command -v bwrap >/dev/null 2>&1 && bwrap --ro-bind / / --dev-bind /dev /dev true 2>/dev/null; then
-    export AGENTE_ISOLAR_ARQUIVOS=1
+    export AGENTE_ISOLAR_ARQUIVOS=1 AGENTE_ISOLADOR=bwrap
     echo "(terminal do agente grava só no projeto, em /tmp e nos caches; AGENTE_SEM_ISOLAMENTO=1 libera)"
+  elif [ -z "${AGENTE_SEM_LANDLOCK:-}" ] && python3 -I .opencode/bin/landlock.py --testar 2>/dev/null; then
+    export AGENTE_ISOLAR_ARQUIVOS=1 AGENTE_ISOLADOR=landlock
+    echo "(terminal do agente grava só no projeto, em /tmp e nos caches, pelo Landlock; AGENTE_SEM_ISOLAMENTO=1 libera)"
+  elif command -v bwrap >/dev/null 2>&1; then
+    echo "(aviso: o bwrap está instalado, mas este sistema não deixa usá-lo, e o kernel não tem Landlock; o terminal do agente pode gravar fora do projeto)"
   else
     echo "(aviso: sem o bwrap, o terminal do agente pode gravar fora do projeto; instale o pacote bubblewrap)"
   fi

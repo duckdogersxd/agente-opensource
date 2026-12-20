@@ -232,7 +232,7 @@ def abrir_privado(tmp_path, bwrap_ok=True, extra=None, privado=True):
     bin_dir.mkdir(exist_ok=True)
     (bin_dir / "opencode").write_text(
         '#!/bin/sh\necho "SEM_REDE=${AGENTE_SEM_REDE:-}"\necho "CONFIG=${OPENCODE_CONFIG_CONTENT:-}"\n'
-        'echo "ISOLAR=${AGENTE_ISOLAR_ARQUIVOS:-}"\n'
+        'echo "ISOLAR=${AGENTE_ISOLAR_ARQUIVOS:-}"\necho "ISOLADOR=${AGENTE_ISOLADOR:-}"\n'
     )
     (bin_dir / "bwrap").write_text(f"#!/bin/sh\nexit {0 if bwrap_ok else 1}\n")
     for f in ("opencode", "bwrap"):
@@ -242,7 +242,9 @@ def abrir_privado(tmp_path, bwrap_ok=True, extra=None, privado=True):
         env["OPENCODE_MODEL"] = "kaggle/qwen3.6-35b-a3b"
     r, _ = rodar(tmp_path, TODAS, {**env, **(extra or {})})
     saida = dict(
-        linha.split("=", 1) for linha in r.stdout.splitlines() if linha.startswith(("SEM_REDE=", "CONFIG=", "ISOLAR="))
+        linha.split("=", 1)
+        for linha in r.stdout.splitlines()
+        if linha.startswith(("SEM_REDE=", "CONFIG=", "ISOLAR=", "ISOLADOR="))
     )
     return r, saida
 
@@ -288,11 +290,25 @@ def test_isolamento_de_arquivos_ligado_quando_o_bwrap_funciona(tmp_path):
     assert "grava só no projeto" in r.stdout
 
 
-def test_isolamento_de_arquivos_sem_bwrap_avisa_e_abre(tmp_path):
-    r, s = abrir_privado(tmp_path, bwrap_ok=False, privado=False)
+def test_isolamento_de_arquivos_sem_bwrap_nem_landlock_avisa_e_abre(tmp_path):
+    r, s = abrir_privado(tmp_path, bwrap_ok=False, privado=False, extra={"AGENTE_SEM_LANDLOCK": "1"})
     assert r.returncode == 0
     assert s["ISOLAR"] == ""
     assert "pode gravar fora do projeto" in r.stdout
+    assert "não deixa usá-lo" in r.stdout  # o bwrap (falso) existe, mas não roda
+
+
+def test_isolamento_de_arquivos_pelo_landlock_quando_o_bwrap_nao_roda(tmp_path):
+    if subprocess.run(["python3", "-I", str(ROOT / ".opencode/bin/landlock.py"), "--testar"]).returncode:
+        pytest.skip("kernel sem Landlock")
+    r, s = abrir_privado(tmp_path, bwrap_ok=False, privado=False)
+    assert (s["ISOLAR"], s["ISOLADOR"]) == ("1", "landlock")
+    assert "pelo Landlock" in r.stdout
+
+
+def test_isolamento_de_arquivos_prefere_o_bwrap(tmp_path):
+    _, s = abrir_privado(tmp_path, privado=False)
+    assert s["ISOLADOR"] == "bwrap"
 
 
 def test_agente_sem_isolamento_desliga_o_isolamento_de_arquivos(tmp_path):

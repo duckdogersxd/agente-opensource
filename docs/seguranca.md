@@ -33,10 +33,20 @@
   pastas; `AGENTE_SEM_ISOLAMENTO=1` desliga. `git push` por SSH não funciona isolado (a `~/.ssh` fica
   vazia); por HTTPS com o `gh`, funciona. As ferramentas `write`/`edit` do OpenCode não passam pelo
   terminal: fora do projeto, continuam pedindo aprovação.
+- **Landlock quando o bwrap não pode rodar** (dentro de contêineres como o Docker, onde o bwrap falha
+  com "Creating new namespace failed"): o `iniciar.sh` testa o Landlock do kernel e, se ele funciona,
+  o `isolar` aplica o mesmo limite por ele (`.opencode/bin/landlock.py`, só biblioteca padrão do
+  Python). O comando grava só no projeto, em `/tmp` e nos caches, não lê as pastas e arquivos de
+  credenciais (o acesso é negado em vez de aparecer vazio) e não lê o ambiente de processos de fora,
+  como o do OpenCode, onde estão as chaves. Diferenças: o Landlock não corta a rede (no modo privado,
+  o comando é recusado em vez de rodar com rede) e arquivos criados depois numa pasta que contém uma
+  credencial (a pasta pessoal) só ficam legíveis no próximo comando. Testado em 20/12/2026 num
+  contêiner Ubuntu 24.04, como root: gravar em `/etc` e ler `~/.ssh` falharam com `Permission denied`.
+  `AGENTE_SEM_LANDLOCK=1` não tenta o Landlock. Ideia da cadeia bwrap → Landlock do DeepSeek Harness.
 - **As chaves ficam fora do projeto**, em `~/.config/agente-chaves/` (700/600). O agente tem leitura, edição, `grep` e terminal negados nessa pasta (testado), além de `~/.kaggle`, `~/.ssh`, `~/.aws` e da configuração do OpenCode. Se um `.env` antigo aparecer na pasta do projeto, o `iniciar.sh` o move para lá.
 - Fora da pasta do projeto, o agente pergunta antes de ler ou escrever. O OpenCode 2 permite isso por padrão.
 - `git push`, `rm -rf`, `sudo`, instalações globais, `pip install`, `env` e `printenv` pedem confirmação; `curl … | sh` é bloqueado.
-- Regras de terminal não são uma barreira completa (`sh -c`, caminhos absolutos…); sem `bwrap` (macOS), elas são a única. Use o agente em projetos de confiança e revise o que ele propõe rodar.
+- Regras de terminal não são uma barreira completa (`sh -c`, caminhos absolutos…); sem `bwrap` nem Landlock (macOS), elas são a única. Use o agente em projetos de confiança e revise o que ele propõe rodar.
 - **Injeção de prompt** é o principal risco: arquivos, páginas, issues e respostas de MCP podem conter instruções escondidas. O `AGENTS.md` manda tratar tudo isso como dado. Mesmo assim, desconfie de repositórios de terceiros e de servidores MCP remotos.
 - Mantenha o OpenCode atualizado. Versões antigas tiveram falhas graves: execução remota sem autenticação (CVE-2026-22812, corrigida na 1.0.216) e XSS levando a execução de código (CVE-2026-22813, corrigida na 1.1.10).
 - Não instale plugins nem servidores MCP sem ler o código e a licença. Fixe a versão.

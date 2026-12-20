@@ -4,8 +4,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { anexar } from "../../.opencode/lib/resultado.ts"
 import {
-  anexar,
   comandoDeVerificacao,
   resumir,
   verificar,

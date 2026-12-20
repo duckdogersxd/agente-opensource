@@ -25,11 +25,11 @@ import {
   inicioDoDia,
   lerLinhas,
   lerOrcamento,
-  mapaDeLimites,
   mensagemSegura,
   resumir,
   type Registro,
 } from "./resumo.ts"
+import { carregadorDeLimites } from "../../lib/limites.ts"
 
 const ARQUIVO =
   process.env.AGENTE_USO_ARQUIVO ||
@@ -66,21 +66,7 @@ export default Plugin.define({
     const inicio = new WeakMap<object, number>()
 
     // Limite de contexto de cada modelo, da lista do próprio OpenCode; recarrega no máximo 1x/min.
-    let limites = new Map<string, number>()
-    let carregadoEm = 0
-    async function limiteDe(provedor?: string, modelo?: string): Promise<number | undefined> {
-      if (!provedor || !modelo) return undefined
-      const chave = `${provedor}/${modelo}`
-      if (!limites.has(chave) && Date.now() - carregadoEm > 60_000) {
-        carregadoEm = Date.now()
-        try {
-          limites = mapaDeLimites(await (ctx as any).model.list())
-        } catch (err) {
-          console.error(`[uso] não consegui listar os modelos: ${err}`)
-        }
-      }
-      return limites.get(chave)
-    }
+    const limiteDe = carregadorDeLimites(() => (ctx as any).model.list(), "uso")
     const modeloDoPasso = new Map<string, { agente?: string; provedor?: string; modelo?: string }>()
 
     if (ORCAMENTO.size) {

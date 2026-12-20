@@ -11,6 +11,10 @@ CONCLUIDO. Não usa rede nem chave, não gasta cota e dá o mesmo resultado semp
   compactacao     o primeiro passo declara 50 mil tokens (corte em 36 mil): resume e segue
   resumo-invalido o resumo não segue o modelo de títulos do OpenCode: a compactação falha
                   (comportamento do OpenCode 2.5.1 e 2.6.4 que vale conhecer; ver docs/contexto.md)
+  repeticao       o modelo lê o mesmo arquivo 3 vezes seguidas: o plugin repeticao anexa o
+                  lembrete ao 3º resultado, e o modelo o recebe
+  poda            8 leituras de um arquivo grande enchem o contexto além de 40%: o plugin poda
+                  corta as saídas antigas no pedido, e o modelo as recebe cortadas
 
 A CI roda este teste no OpenCode fixado em ci/opencode (job "Resiliência no OpenCode real").
 
@@ -55,6 +59,8 @@ CENARIOS = {
     "429-duplo": ({"falhas_429": 2}, {"ok": True, "retries": 2, "espera_min": 44}),
     "compactacao": ({"tokens_entrada": 50_000}, {"ok": True, "resumos": 1}),
     "resumo-invalido": ({"tokens_entrada": 50_000, "resumo_valido": False}, {"ok": False, "erro": "compaction.failed"}),
+    "repeticao": ({"leituras": 3}, {"ok": True, "lembrete": "[repetição]"}),
+    "poda": ({"leituras": 8}, {"ok": True, "podadas_min": 1}),
 }
 
 
@@ -118,6 +124,15 @@ def avaliar(resumo: dict, esperado: dict, segundos: float) -> tuple[bool, str]:
         falhas.append(f"esperou menos de {esperado['espera_min']} s")
     if "erro" in esperado and esperado["erro"] not in resumo["erros"]:
         falhas.append(f"esperava o erro {esperado['erro']}")
+    if "podadas_min" in esperado:
+        partes.append(f"{resumo.get('podadas', 0)} saída(s) cortada(s)")
+        if resumo.get("podadas", 0) < esperado["podadas_min"]:
+            falhas.append("esperava saídas antigas cortadas pelo plugin poda")
+    if "lembrete" in esperado:
+        recebeu = esperado["lembrete"] in resumo.get("ultimo_resultado", "")
+        partes.append("lembrete recebido" if recebeu else "sem lembrete")
+        if not recebeu:
+            falhas.append(f"esperava {esperado['lembrete']} no último resultado de ferramenta")
     return not falhas, "; ".join(partes + falhas)
 
 
@@ -157,7 +172,11 @@ def rodar_cenario(nome: str, timeout: int) -> dict:
         segundos = time.time() - inicio
         registros = [json.loads(linha) for linha in uso.read_text().splitlines()] if uso.exists() else []
     srv.shutdown()
-    resumo = resumir_execucao(saida, registros)
+    resumo = {
+        **resumir_execucao(saida, registros),
+        "ultimo_resultado": provedor.ultimo_resultado[-600:],
+        "podadas": provedor.podadas,
+    }
     ok, detalhe = avaliar(resumo, esperado, segundos)
     return {"cenario": nome, "ok": ok, "segundos": round(segundos, 1), "detalhe": detalhe, **resumo}
 

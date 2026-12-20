@@ -23,6 +23,13 @@ no Kaggle, e o [CLI do Kaggle](https://github.com/Kaggle/kaggle-cli) (Apache-2.0
 
 ## Ideias aproveitadas
 
+- [deepseek-ai/deepseek-harness](https://github.com/deepseek-ai/deepseek-harness) (MIT): o Landlock
+  como reserva do bwrap no isolamento do terminal, o aviso de chamadas repetidas
+  (`repeat-tool-reminder`, aqui o plugin `repeticao`, nos mesmos limiares 3, 5 e 8) e o corte de
+  saídas grandes de ferramentas antes do resumo (`compaction-tool-result-pruner`, aqui o plugin
+  `poda`, com os mesmos tamanhos: acima de 8.192 caracteres, ficam os 4.096 primeiros e os 1.024
+  últimos). Nenhum código foi copiado.
+
 - [abdullahhsamir/kagllm](https://github.com/abdullahhsamir/kagllm) (MIT): servir GGUF com llama.cpp
   num notebook do Kaggle e configurar agentes automaticamente.
 - [safioeddine/local-ai-hosting](https://github.com/safioeddine/local-ai-hosting): ligar o llama.cpp

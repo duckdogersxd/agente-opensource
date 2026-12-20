@@ -10,6 +10,9 @@ provedores reais:
   tokens_entrada=T    o primeiro passo declara T tokens de entrada (provoca a compactação quando
                       passa do corte do modelo falso)
   resumo_valido=False o resumo não segue o modelo de títulos que o OpenCode exige
+  leituras=N          pede a mesma leitura N vezes seguidas, como um modelo em laço (o plugin
+                      repeticao deve avisar); `ultimo_resultado` guarda o que o modelo recebeu e
+                      `podadas`, quantas saídas chegaram cortadas pelo plugin poda no último pedido
 
 Usado pelo bench/resiliencia.py. Só biblioteca padrão; escuta em 127.0.0.1.
 """
@@ -20,6 +23,7 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 RESPOSTA_FINAL = "CONCLUIDO"
+MARCA_DA_PODA = "caracteres do meio cortados para economizar contexto"  # .opencode/plugins/poda
 # O OpenCode (2.5.1 e 2.6.4) só aceita o resumo se ele tiver os títulos do modelo dele (## Objective...):
 # senão pede de novo uma vez e depois falha com "did not match the required template".
 RESUMO = """## Objective
@@ -100,8 +104,11 @@ def eventos_sse(conteudo: str | None, chamada: dict | None, tokens_entrada: int,
 class Provedor:
     """Estado do roteiro, compartilhado entre as requisições."""
 
-    def __init__(self, falhas_429: int = 0, tokens_entrada: int = 500, resumo_valido: bool = True):
+    def __init__(self, falhas_429: int = 0, tokens_entrada: int = 500, resumo_valido: bool = True, leituras: int = 1):
         self.falhas_429 = falhas_429
+        self.leituras = leituras
+        self.ultimo_resultado = ""
+        self.podadas = 0
         self.resumo_valido = resumo_valido
         self.tokens_entrada = tokens_entrada
         self.pedidos: list[dict] = []
@@ -120,8 +127,13 @@ class Provedor:
                 return 429, {"retry-after": "1"}, erro
             if tipo == "resumo":
                 self.resumos += 1
-            # Uma leitura só, e nenhuma depois de um resumo: o roteiro sempre termina.
-            pedir_ferramenta = tipo == "agente" and self.ferramentas == 0 and self.resumos == 0
+            if tipo == "resultado":
+                resultados = [m for m in corpo.get("messages") or [] if m.get("role") == "tool"]
+                self.ultimo_resultado = _texto(resultados[-1]) if resultados else ""
+                self.podadas = sum(MARCA_DA_PODA in _texto(m) for m in resultados)
+            # `leituras` leituras, nenhuma depois de um resumo: o roteiro sempre termina.
+            em_laco = tipo == "resultado" and self.leituras > 1
+            pedir_ferramenta = (tipo == "agente" or em_laco) and self.ferramentas < self.leituras and self.resumos == 0
             if pedir_ferramenta:
                 self.ferramentas += 1
         modelo = corpo.get("model", "falso")
