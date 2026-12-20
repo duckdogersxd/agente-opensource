@@ -88,8 +88,10 @@ recebe o lembrete.
 
 1. O plugin `retry-429` espera e tenta de novo **no mesmo modelo**: 15, 30, 60 e 120 s no 429, até ~4 min
    no 503 do Zen e 5, 10 e 20 s nos outros 5xx (veja `.opencode/plugins/retry-429/decisao.ts`).
-2. Se mesmo assim não der, a sessão para com o erro. **A troca de modelo é manual**, com `/models`. O
-   OpenCode 2 não permite que um plugin troque de provedor.
+2. Se mesmo assim não der, na interface a sessão para com o erro e **a troca de modelo é manual**, com
+   `/models`: o OpenCode 2 não permite que um plugin troque de provedor. No `agente run`, a troca é
+   sozinha: o `scripts/run_reserva.py` continua a mesma sessão no próximo modelo de reserva (veja o
+   README; o cenário `reserva` do `bench/resiliencia.py` confere isso no OpenCode real).
 3. Ao trocar, o novo modelo recebe a mesma conversa (o resumo e o que veio depois). Há dois custos:
    - **o cache se perde**, porque é de outro provedor, e o primeiro passo paga o contexto inteiro;
    - **o limite muda**: na Cerebras (131 mil tokens), o resumo entra por volta dos 98 mil.

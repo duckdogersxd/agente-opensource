@@ -13,6 +13,8 @@ CONCLUIDO. Não usa rede nem chave, não gasta cota e dá o mesmo resultado semp
                   (comportamento do OpenCode 2.5.1 e 2.6.4 que vale conhecer; ver docs/contexto.md)
   repeticao       o modelo lê o mesmo arquivo 3 vezes seguidas: o plugin repeticao anexa o
                   lembrete ao 3º resultado, e o modelo o recebe
+  reserva         o modelo principal está sem cota: o agente run continua a mesma sessão no
+                  modelo de reserva (scripts/run_reserva.py) e conclui
   poda            8 leituras de um arquivo grande enchem o contexto além de 40%: o plugin poda
                   corta as saídas antigas no pedido, e o modelo as recebe cortadas
 
@@ -42,6 +44,7 @@ from provedor_falso import RESPOSTA_FINAL, Provedor, servidor  # noqa: E402
 ROOT = Path(__file__).resolve().parent.parent
 RESULTADOS = ROOT / "bench" / "resultados"
 MODELO = "falso/agente"
+MODELO_RESERVA = "falso/reserva"
 CONTEXTO = 60_000  # corte em 60% (buffer de 40% do opencode.jsonc): 36 mil tokens
 CAMADAS = (
     "OPENCODE_MODEL",
@@ -61,6 +64,7 @@ CENARIOS = {
     "resumo-invalido": ({"tokens_entrada": 50_000, "resumo_valido": False}, {"ok": False, "erro": "compaction.failed"}),
     "repeticao": ({"leituras": 3}, {"ok": True, "lembrete": "[repetição]"}),
     "poda": ({"leituras": 8}, {"ok": True, "podadas_min": 1}),
+    "reserva": ({"sem_cota": "agente"}, {"ok": True, "modelos": ["agente", "reserva"]}),
 }
 
 
@@ -76,7 +80,12 @@ def config_do_provedor(porta: int) -> dict:
                         "name": "Roteiro fixo",
                         "capabilities": {"tools": True},
                         "limit": {"context": CONTEXTO, "output": 1000},
-                    }
+                    },
+                    "reserva": {
+                        "name": "Roteiro fixo (reserva)",
+                        "capabilities": {"tools": True},
+                        "limit": {"context": CONTEXTO, "output": 1000},
+                    },
                 },
             }
         }
@@ -124,6 +133,11 @@ def avaliar(resumo: dict, esperado: dict, segundos: float) -> tuple[bool, str]:
         falhas.append(f"esperou menos de {esperado['espera_min']} s")
     if "erro" in esperado and esperado["erro"] not in resumo["erros"]:
         falhas.append(f"esperava o erro {esperado['erro']}")
+    if "modelos" in esperado:
+        usados = list(dict.fromkeys(resumo.get("modelos", [])))
+        partes.append("modelos: " + " → ".join(usados))
+        if usados != esperado["modelos"]:
+            falhas.append("esperava " + " → ".join(esperado["modelos"]))
     if "podadas_min" in esperado:
         partes.append(f"{resumo.get('podadas', 0)} saída(s) cortada(s)")
         if resumo.get("podadas", 0) < esperado["podadas_min"]:
@@ -148,6 +162,8 @@ def rodar_cenario(nome: str, timeout: int) -> dict:
             "OPENCODE_CONFIG_CONTENT": json.dumps(config_do_provedor(srv.server_address[1])),
             "AGENTE_SEM_VALIDAR": "1",
             "AGENTE_USO_ARQUIVO": str(uso),
+            # Só o cenário reserva usa a troca de modelo; nos outros, o resultado não depende das chaves.
+            "AGENTE_RESERVAS": f"{MODELO_RESERVA}" if nome == "reserva" else "",
             **dict.fromkeys(CAMADAS, MODELO),
         }
         inicio = time.time()
@@ -176,6 +192,7 @@ def rodar_cenario(nome: str, timeout: int) -> dict:
         **resumir_execucao(saida, registros),
         "ultimo_resultado": provedor.ultimo_resultado[-600:],
         "podadas": provedor.podadas,
+        "modelos": provedor.modelos,
     }
     ok, detalhe = avaliar(resumo, esperado, segundos)
     return {"cenario": nome, "ok": ok, "segundos": round(segundos, 1), "detalhe": detalhe, **resumo}
